@@ -1,16 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using Frosty.Sdk.Attributes;
-using Frosty.Sdk.Ebx;
+using Frosty.Sdk.TypeSdk;
+using Frosty.Sdk.TypeSdk.Generation;
 
-namespace FrostyTypeSdkGenerator.Example;
+namespace Frosty.Sdk.Tests.TypeSdk;
 
-internal static class Program
+/// <summary>
+/// Replace FrostyTypeSdkGenerator.Example. Directly debug on this test instead.
+/// </summary>
+internal sealed class EbxTestSourceGeneratorTests
 {
-    private static void Main(string[] args)
-    {
-        PropertyConnection prop = new();
-    }
+    // Not implemented.
+    // Because FrostyTypeSdkGenerator.Example is cleared out during .NET 8 upgrade.
+    // So it is considered useless. Check git history for more info.
+    // This file keeps if someone needs this / try to write a full unit test someday.
 }
