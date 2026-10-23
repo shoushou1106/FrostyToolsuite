@@ -1,135 +1,118 @@
-using System;
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 
-namespace Frosty.Sdk;
+namespace Frosty.Sdk.Utils;
 
-public readonly struct Sha1
+/// <summary>
+///     A 20-byte SHA-1 hash.
+/// </summary>
+public readonly struct Sha1 : IEquatable<Sha1>
 {
-    public static readonly Sha1 Zero = new();
-    private readonly uint m_a, m_b, m_c, m_d, m_e;
+    private const int Size = SHA1.HashSizeInBytes;
 
+    public static Sha1 Zero => default;
+
+    private readonly uint _a, _b, _c, _d, _e;
+
+    /// <summary>
+    ///     Creates a hash from its first 20 bytes.
+    /// </summary>
+    /// <param name="bytes">The hash bytes.</param>
+    /// <exception cref="ArgumentException"><paramref name="bytes" /> is shorter than 20 bytes.</exception>
     public Sha1(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < 20)
+        if (bytes.Length < Size)
         {
-            throw new ArgumentException("Input buffer is too small");
+            throw new ArgumentException("Input buffer is too small", nameof(bytes));
         }
 
-        m_a = (uint)(bytes[0 * 4 + 0] | bytes[0 * 4 + 1] << 8 | bytes[0 * 4 + 2] << 16 | bytes[0 * 4 + 3] << 24);
-        m_b = (uint)(bytes[1 * 4 + 0] | bytes[1 * 4 + 1] << 8 | bytes[1 * 4 + 2] << 16 | bytes[1 * 4 + 3] << 24);
-        m_c = (uint)(bytes[2 * 4 + 0] | bytes[2 * 4 + 1] << 8 | bytes[2 * 4 + 2] << 16 | bytes[2 * 4 + 3] << 24);
-        m_d = (uint)(bytes[3 * 4 + 0] | bytes[3 * 4 + 1] << 8 | bytes[3 * 4 + 2] << 16 | bytes[3 * 4 + 3] << 24);
-        m_e = (uint)(bytes[4 * 4 + 0] | bytes[4 * 4 + 1] << 8 | bytes[4 * 4 + 2] << 16 | bytes[4 * 4 + 3] << 24);
+        _a = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+        _b = BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
+        _c = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
+        _d = BinaryPrimitives.ReadUInt32LittleEndian(bytes[12..]);
+        _e = BinaryPrimitives.ReadUInt32LittleEndian(bytes[16..]);
     }
 
-    public Sha1(string text)
+    /// <summary>
+    ///     Creates a hash from its hex string, as returned by <see cref="ToString" />.
+    /// </summary>
+    /// <param name="text">The hex string.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="text" /> is <see langword="null" />.</exception>
+    /// <exception cref="FormatException"><paramref name="text" /> is not a hex string.</exception>
+    /// <exception cref="ArgumentException"><paramref name="text" /> is shorter than 20 bytes.</exception>
+    public Sha1(string text) : this(Convert.FromHexString(text))
     {
-        byte[] bytes = new byte[text.Length / 2];
-        for (int i = 0; i < text.Length; i += 2)
-            bytes[i / 2] = byte.Parse(text.Substring(i, 2), System.Globalization.NumberStyles.AllowHexSpecifier);
-
-        if (bytes.Length < 20)
-        {
-            throw new ArgumentException("Input buffer is too small");
-        }
-
-        m_a = (uint)(bytes[0 * 4 + 0] | bytes[0 * 4 + 1] << 8 | bytes[0 * 4 + 2] << 16 | bytes[0 * 4 + 3] << 24);
-        m_b = (uint)(bytes[1 * 4 + 0] | bytes[1 * 4 + 1] << 8 | bytes[1 * 4 + 2] << 16 | bytes[1 * 4 + 3] << 24);
-        m_c = (uint)(bytes[2 * 4 + 0] | bytes[2 * 4 + 1] << 8 | bytes[2 * 4 + 2] << 16 | bytes[2 * 4 + 3] << 24);
-        m_d = (uint)(bytes[3 * 4 + 0] | bytes[3 * 4 + 1] << 8 | bytes[3 * 4 + 2] << 16 | bytes[3 * 4 + 3] << 24);
-        m_e = (uint)(bytes[4 * 4 + 0] | bytes[4 * 4 + 1] << 8 | bytes[4 * 4 + 2] << 16 | bytes[4 * 4 + 3] << 24);
     }
 
-    public static bool operator ==(Sha1 a, Sha1 b) => a.Equals(b);
-    public static bool operator !=(Sha1 a, Sha1 b) => !(a == b);
+    /// <summary>
+    ///     Computes the SHA-1 hash of <paramref name="source" />.
+    /// </summary>
+    /// <param name="source">The data to hash.</param>
+    /// <returns>The hash.</returns>
+    public static Sha1 HashData(ReadOnlySpan<byte> source)
+    {
+        Span<byte> hash = stackalloc byte[Size];
+        // CA5350: Do Not Use Weak Cryptographic Algorithms
+#pragma warning disable CA5350
+        SHA1.HashData(source, hash);
+#pragma warning restore CA5350
+        return new Sha1(hash);
+    }
+
+    public static bool operator ==(Sha1 a, Sha1 b)
+    {
+        return a.Equals(b);
+    }
+
+    public static bool operator !=(Sha1 a, Sha1 b)
+    {
+        return !a.Equals(b);
+    }
 
     public byte[] ToByteArray()
     {
-        byte[] bytes = new byte[20];
-        bytes[0 * 4 + 0] = (byte)(m_a & 0xFF); bytes[0 * 4 + 1] = (byte)((m_a >> 8) & 0xFF); bytes[0 * 4 + 2] = (byte)((m_a >> 16) & 0xFF); bytes[0 * 4 + 3] = (byte)((m_a >> 24) & 0xFF);
-        bytes[1 * 4 + 0] = (byte)(m_b & 0xFF); bytes[1 * 4 + 1] = (byte)((m_b >> 8) & 0xFF); bytes[1 * 4 + 2] = (byte)((m_b >> 16) & 0xFF); bytes[1 * 4 + 3] = (byte)((m_b >> 24) & 0xFF);
-        bytes[2 * 4 + 0] = (byte)(m_c & 0xFF); bytes[2 * 4 + 1] = (byte)((m_c >> 8) & 0xFF); bytes[2 * 4 + 2] = (byte)((m_c >> 16) & 0xFF); bytes[2 * 4 + 3] = (byte)((m_c >> 24) & 0xFF);
-        bytes[3 * 4 + 0] = (byte)(m_d & 0xFF); bytes[3 * 4 + 1] = (byte)((m_d >> 8) & 0xFF); bytes[3 * 4 + 2] = (byte)((m_d >> 16) & 0xFF); bytes[3 * 4 + 3] = (byte)((m_d >> 24) & 0xFF);
-        bytes[4 * 4 + 0] = (byte)(m_e & 0xFF); bytes[4 * 4 + 1] = (byte)((m_e >> 8) & 0xFF); bytes[4 * 4 + 2] = (byte)((m_e >> 16) & 0xFF); bytes[4 * 4 + 3] = (byte)((m_e >> 24) & 0xFF);
+        byte[] bytes = new byte[Size];
+        TryWriteBytes(bytes);
         return bytes;
     }
 
     public bool TryWriteBytes(Span<byte> destination)
     {
-        if (destination.Length < 20)
+        if (destination.Length < Size)
         {
             return false;
         }
 
-        destination[0 * 4 + 0] = (byte)(m_a & 0xFF); destination[0 * 4 + 1] = (byte)((m_a >> 8) & 0xFF); destination[0 * 4 + 2] = (byte)((m_a >> 16) & 0xFF); destination[0 * 4 + 3] = (byte)((m_a >> 24) & 0xFF);
-        destination[1 * 4 + 0] = (byte)(m_b & 0xFF); destination[1 * 4 + 1] = (byte)((m_b >> 8) & 0xFF); destination[1 * 4 + 2] = (byte)((m_b >> 16) & 0xFF); destination[1 * 4 + 3] = (byte)((m_b >> 24) & 0xFF);
-        destination[2 * 4 + 0] = (byte)(m_c & 0xFF); destination[2 * 4 + 1] = (byte)((m_c >> 8) & 0xFF); destination[2 * 4 + 2] = (byte)((m_c >> 16) & 0xFF); destination[2 * 4 + 3] = (byte)((m_c >> 24) & 0xFF);
-        destination[3 * 4 + 0] = (byte)(m_d & 0xFF); destination[3 * 4 + 1] = (byte)((m_d >> 8) & 0xFF); destination[3 * 4 + 2] = (byte)((m_d >> 16) & 0xFF); destination[3 * 4 + 3] = (byte)((m_d >> 24) & 0xFF);
-        destination[4 * 4 + 0] = (byte)(m_e & 0xFF); destination[4 * 4 + 1] = (byte)((m_e >> 8) & 0xFF); destination[4 * 4 + 2] = (byte)((m_e >> 16) & 0xFF); destination[4 * 4 + 3] = (byte)((m_e >> 24) & 0xFF);
-
+        BinaryPrimitives.WriteUInt32LittleEndian(destination, _a);
+        BinaryPrimitives.WriteUInt32LittleEndian(destination[4..], _b);
+        BinaryPrimitives.WriteUInt32LittleEndian(destination[8..], _c);
+        BinaryPrimitives.WriteUInt32LittleEndian(destination[12..], _d);
+        BinaryPrimitives.WriteUInt32LittleEndian(destination[16..], _e);
         return true;
+    }
+
+    public bool Equals(Sha1 other)
+    {
+        return _a == other._a && _b == other._b && _c == other._c && _d == other._d && _e == other._e;
     }
 
     public override bool Equals(object? obj)
     {
-        if (obj == null || obj.GetType() != typeof(Sha1))
-        {
-            return false;
-        }
-
-        Sha1 otherSha1 = (Sha1)obj;
-        if (m_a != otherSha1.m_a)
-        {
-            return false;
-        }
-
-        if (m_b != otherSha1.m_b)
-        {
-            return false;
-        }
-
-        if (m_c != otherSha1.m_c)
-        {
-            return false;
-        }
-
-        if (m_d != otherSha1.m_d)
-        {
-            return false;
-        }
-
-        if (m_e != otherSha1.m_e)
-        {
-            return false;
-        }
-
-        return true;
+        return obj is Sha1 other && Equals(other);
     }
 
     public override int GetHashCode()
     {
-        unchecked
-        {
-            int hash = (int)2166136261;
-            hash = (hash * 16777619) ^ m_a.GetHashCode();
-            hash = (hash * 16777619) ^ m_b.GetHashCode();
-            hash = (hash * 16777619) ^ m_c.GetHashCode();
-            hash = (hash * 16777619) ^ m_d.GetHashCode();
-            hash = (hash * 16777619) ^ m_e.GetHashCode();
-            return hash;
-        }
+        return HashCode.Combine(_a, _b, _c, _d, _e);
     }
 
+    /// <summary>
+    ///     Returns the hash as a lowercase hex string.
+    /// </summary>
     public override string ToString()
     {
-        return
-            $"{ToBigEndianHex(m_a)}{ToBigEndianHex(m_b)}{ToBigEndianHex(m_c)}{ToBigEndianHex(m_d)}{ToBigEndianHex(m_e)}";
-    }
-
-    private string ToBigEndianHex(uint inValue)
-    {
-        return ((byte)inValue).ToString("x2")
-               + ((byte)(inValue >> 8)).ToString("x2")
-               + ((byte)(inValue >> 16)).ToString("x2")
-               + ((byte)(inValue >> 24)).ToString("x2");
+        Span<byte> bytes = stackalloc byte[Size];
+        TryWriteBytes(bytes);
+        return Convert.ToHexStringLower(bytes);
     }
 }
