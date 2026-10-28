@@ -1,57 +1,30 @@
-using System;
-using System.Runtime.InteropServices;
 using Frosty.Sdk.Interfaces;
-using Frosty.Sdk.Utils;
+
+using K4os.Compression.LZ4;
 
 namespace Frosty.Sdk.IO.Compression;
 
-public partial class CompressionLZ4 : ICompressionFormat
+/// <summary>
+///     LZ4 block format (no framing)
+/// </summary>
+public sealed class CompressionLz4 : ICompressionFormat
 {
     public string Identifier => "LZ4";
-    private const string NativeLibName = "ThirdParty/liblz4";
 
-    [LibraryImport(NativeLibName)]
-    internal static partial int LZ4_compress_default(nuint src, nuint dst, int srcSize, int dstCapacity);
-
-    [LibraryImport(NativeLibName)]
-    internal static partial int LZ4_compressBound(int inputSize);
-
-    [LibraryImport(NativeLibName)]
-    internal static partial int LZ4_decompress_safe(nuint src, nuint dst, int compressedSize, int dstCapacity);
-
-    public unsafe void Decompress<T>(Block<T> inData, ref Block<T> outData, CompressionFlags inFlags = CompressionFlags.None) where T : unmanaged
+    public int Decompress(ReadOnlySpan<byte> inData, Span<byte> outData, CompressionOptions inOptions = CompressionOptions.None)
     {
-        fixed (T* inPtr = inData.ToReadOnlySpan())
-        fixed (T* outPtr = outData.ToSpan())
-        {
-            int err = LZ4_decompress_safe((nuint)inPtr, (nuint)outPtr, inData.Size, outData.Size);
-            Error(err);
-        }
+        int written = LZ4Codec.Decode(inData, outData);
+        return written >= 0 ? written : throw new InvalidDataException("An LZ4 block could not be decompressed.");
     }
 
-    public unsafe int Compress<T>(Block<T> inData, ref Block<T> outData, CompressionFlags inFlags = CompressionFlags.None) where T : unmanaged
+    public int Compress(ReadOnlySpan<byte> inData, Span<byte> outData, CompressionOptions inOptions = CompressionOptions.None)
     {
-        fixed (T* inPtr = inData.ToReadOnlySpan())
-        fixed (T* outPtr = outData.ToSpan())
-        {
-            int err = LZ4_compress_default((nuint)inPtr, (nuint)outPtr, inData.Size, outData.Size);
-            Error(err);
-            return err;
-        }
+        int written = LZ4Codec.Encode(inData, outData);
+        return written >= 0 ? written : throw new ArgumentException("The destination is too small.", nameof(outData));
     }
 
-    public int GetCompressBounds(int inRawSize, CompressionFlags inFlags = CompressionFlags.None)
+    public int GetCompressBounds(int inRawSize, CompressionOptions inOptions = CompressionOptions.None)
     {
-        return LZ4_compressBound(inRawSize);
-    }
-
-    public void Error(int code)
-    {
-        if (code != 0)
-        {
-            return;
-        }
-
-        throw new Exception("LZ4 failed to compress/decompress.");
+        return LZ4Codec.MaximumOutputSize(inRawSize);
     }
 }
