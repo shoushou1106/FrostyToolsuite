@@ -4,12 +4,12 @@ using Frosty.Sdk.Utils;
 namespace Frosty.Sdk.Tests.IO;
 
 // ReSharper disable AccessToDisposedClosure
-// Assertion delegates run synchronously before disposing captured streams.
+// Assertion delegates run synchronously before disposing captured accessors.
 
 /// <summary>
-///     Tests for <see cref="DataStream" /> and <see cref="BlockStream" /> string handling.
+///     Tests for <see cref="DataAccessor" /> and <see cref="BlockAccessor" /> string handling.
 /// </summary>
-internal sealed class DataStreamTests
+internal sealed class DataAccessorTests
 {
     /// <summary>
     ///     Verify that every string format round trips non-ASCII text.
@@ -22,36 +22,36 @@ internal sealed class DataStreamTests
     [TestCase("寒霜魔法")]
     public void Strings_RoundTripNonAscii(string inText)
     {
-        using DataStream stream = new(new MemoryStream());
-        stream.WriteNullTerminatedString(inText);
-        stream.WriteSizedString(inText);
-        stream.WriteFixedSizedString(inText, 64);
-        stream.Position = 0;
+        using DataAccessor accessor = new(new MemoryStream());
+        accessor.WriteNullTerminatedString(inText);
+        accessor.WriteSizedString(inText);
+        accessor.WriteFixedSizedString(inText, 64);
+        accessor.Position = 0;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(stream.ReadNullTerminatedString(), Is.EqualTo(inText));
-            Assert.That(stream.ReadSizedString(), Is.EqualTo(inText));
-            Assert.That(stream.ReadFixedSizedString(64), Is.EqualTo(inText));
-            Assert.That(stream.Position, Is.EqualTo(stream.Length));
+            Assert.That(accessor.ReadNullTerminatedString(), Is.EqualTo(inText));
+            Assert.That(accessor.ReadSizedString(), Is.EqualTo(inText));
+            Assert.That(accessor.ReadFixedSizedString(64), Is.EqualTo(inText));
+            Assert.That(accessor.Position, Is.EqualTo(accessor.Length));
         }
     }
 
     /// <summary>
-    ///     Verify that the in-memory string read of <see cref="BlockStream" /> matches the byte by byte one.
+    ///     Verify that the in-memory string read of <see cref="BlockAccessor" /> matches the byte by byte one.
     /// </summary>
     [Test]
-    public void BlockStream_ReadNullTerminatedString_MatchesDataStream()
+    public void BlockAccessor_ReadNullTerminatedString_MatchesDataAccessor()
     {
         using Block<byte> data = new("Frosty Magic ❄️\0Magie givrée ❄️\0寒霜魔法 ❄️\0"u8);
-        using BlockStream stream = new(data, true);
+        using BlockAccessor accessor = new(data, true);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(stream.ReadNullTerminatedString(), Is.EqualTo("Frosty Magic ❄️"));
-            Assert.That(stream.ReadNullTerminatedString(), Is.EqualTo("Magie givrée ❄️"));
-            Assert.That(stream.ReadNullTerminatedString(), Is.EqualTo("寒霜魔法 ❄️"));
-            Assert.Throws<EndOfStreamException>(() => stream.ReadNullTerminatedString());
+            Assert.That(accessor.ReadNullTerminatedString(), Is.EqualTo("Frosty Magic ❄️"));
+            Assert.That(accessor.ReadNullTerminatedString(), Is.EqualTo("Magie givrée ❄️"));
+            Assert.That(accessor.ReadNullTerminatedString(), Is.EqualTo("寒霜魔法 ❄️"));
+            Assert.Throws<EndOfStreamException>(() => accessor.ReadNullTerminatedString());
         }
     }
 
@@ -61,19 +61,19 @@ internal sealed class DataStreamTests
     [Test]
     public void Latin1Char_IsOneBytePerChar()
     {
-        using DataStream stream = new(new MemoryStream());
-        stream.WriteLatin1Char('A');
-        stream.WriteLatin1Char('é');
-        stream.Position = 0;
+        using DataAccessor accessor = new(new MemoryStream());
+        accessor.WriteLatin1Char('A');
+        accessor.WriteLatin1Char('é');
+        accessor.Position = 0;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(stream.ReadBytes(2), Is.EqualTo(new byte[] { 0x41, 0xE9 }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => stream.WriteLatin1Char('寒'));
+            Assert.That(accessor.ReadBytes(2), Is.EqualTo(new byte[] { 0x41, 0xE9 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => accessor.WriteLatin1Char('寒'));
         }
 
-        stream.Position = 1;
-        Assert.That(stream.ReadLatin1Char(), Is.EqualTo('é'));
+        accessor.Position = 1;
+        Assert.That(accessor.ReadLatin1Char(), Is.EqualTo('é'));
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ internal sealed class DataStreamTests
     public void Dispose_ClosesStreamUnlessLeftOpen(bool inLeaveOpen)
     {
         using MemoryStream inner = new();
-        new DataStream(inner, inLeaveOpen).Dispose();
+        new DataAccessor(inner, inLeaveOpen).Dispose();
 
         Assert.That(inner.CanRead, Is.EqualTo(inLeaveOpen));
     }
@@ -93,15 +93,15 @@ internal sealed class DataStreamTests
     ///     Verify that disposing more than once is harmless, as <see cref="IDisposable" /> requires, and the block stays trimmed.
     /// </summary>
     [Test]
-    public void BlockStream_DisposeTwice_KeepsTrimmedBlock()
+    public void BlockAccessor_DisposeTwice_KeepsTrimmedBlock()
     {
         using Block<byte> block = new(0);
-        BlockStream stream = new(block, true);
-        stream.WriteInt32(42);
-        stream.Dispose();
+        BlockAccessor accessor = new(block, true);
+        accessor.WriteInt32(42);
+        accessor.Dispose();
 
-        Assert.DoesNotThrow(stream.Dispose);
-        Assert.DoesNotThrow(stream.Dispose);
+        Assert.DoesNotThrow(accessor.Dispose);
+        Assert.DoesNotThrow(accessor.Dispose);
         Assert.That(block.Size, Is.EqualTo(sizeof(int)));
     }
 
@@ -112,19 +112,19 @@ internal sealed class DataStreamTests
     public void Guid_RoundTripsBothEndians()
     {
         Guid guid = Guid.Parse("00112233-4455-6677-8899-aabbccddeeff");
-        using DataStream stream = new(new MemoryStream());
-        stream.WriteGuid(guid, Endian.Big);
-        stream.WriteGuid(guid);
-        stream.Position = 0;
+        using DataAccessor accessor = new(new MemoryStream());
+        accessor.WriteGuid(guid, Endian.Big);
+        accessor.WriteGuid(guid);
+        accessor.Position = 0;
 
-        byte[] bigEndian = stream.ReadBytes(16);
-        stream.Position = 0;
+        byte[] bigEndian = accessor.ReadBytes(16);
+        accessor.Position = 0;
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Convert.ToHexStringLower(bigEndian), Is.EqualTo("00112233445566778899aabbccddeeff"));
-            Assert.That(stream.ReadGuid(Endian.Big), Is.EqualTo(guid));
-            Assert.That(stream.ReadGuid(), Is.EqualTo(guid));
+            Assert.That(accessor.ReadGuid(Endian.Big), Is.EqualTo(guid));
+            Assert.That(accessor.ReadGuid(), Is.EqualTo(guid));
         }
     }
 }
