@@ -1,28 +1,27 @@
 ﻿using System.Globalization;
-
 using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.DbObjectElements;
+namespace Frosty.Sdk.DbObjects;
 
-public class DbObjectDouble : DbObject
+public sealed class DbObjectDouble : DbObject
 {
     private double _value;
 
-    protected internal DbObjectDouble(Type inType)
-        : base(inType)
+    internal DbObjectDouble(Type type)
+        : base(type)
     {
     }
 
-    public DbObjectDouble(double inValue)
+    public DbObjectDouble(double value)
         : base(Type.Double | Type.Anonymous)
     {
-        _value = inValue;
+        _value = value;
     }
 
-    public DbObjectDouble(string inName, double inValue)
-        : base(Type.Double, inName)
+    public DbObjectDouble(string name, double value)
+        : base(Type.Double, name)
     {
-        _value = inValue;
+        _value = value;
     }
 
     public override float AsFloat()
@@ -35,22 +34,18 @@ public class DbObjectDouble : DbObject
         return _value;
     }
 
-    protected override void InternalSerialize(DataAccessor accessor)
+    private protected override void InternalSerialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         accessor.WriteDouble(_value);
     }
 
-    protected override void InternalDeserialize(DataAccessor accessor)
+    private protected override void InternalDeserialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         _value = accessor.ReadDouble();
     }
 
     public override string ToString()
     {
-        return _value.ToString(CultureInfo.CurrentCulture);
+        return _value.ToString(CultureInfo.InvariantCulture);
     }
 }

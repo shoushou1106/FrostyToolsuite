@@ -1,28 +1,27 @@
 ﻿using Frosty.Sdk.IO;
-
 using Frosty.Sdk.Utils;
 
-namespace Frosty.Sdk.DbObjectElements;
+namespace Frosty.Sdk.DbObjects;
 
-public class DbObjectSha1 : DbObject
+public sealed class DbObjectSha1 : DbObject
 {
     private Sha1 _value;
 
-    protected internal DbObjectSha1(Type inType)
-        : base(inType)
+    internal DbObjectSha1(Type type)
+        : base(type)
     {
     }
 
-    public DbObjectSha1(Sha1 inValue)
+    public DbObjectSha1(Sha1 value)
         : base(Type.Sha1 | Type.Anonymous)
     {
-        _value = inValue;
+        _value = value;
     }
 
-    public DbObjectSha1(string inName, Sha1 inValue)
-        : base(Type.Sha1, inName)
+    public DbObjectSha1(string name, Sha1 value)
+        : base(Type.Sha1, name)
     {
-        _value = inValue;
+        _value = value;
     }
 
     public override Sha1 AsSha1()
@@ -30,17 +29,13 @@ public class DbObjectSha1 : DbObject
         return _value;
     }
 
-    protected override void InternalSerialize(DataAccessor accessor)
+    private protected override void InternalSerialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         accessor.WriteSha1(_value);
     }
 
-    protected override void InternalDeserialize(DataAccessor accessor)
+    private protected override void InternalDeserialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         _value = accessor.ReadSha1();
     }
 

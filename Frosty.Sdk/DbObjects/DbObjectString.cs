@@ -1,27 +1,32 @@
 ﻿using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.DbObjectElements;
+namespace Frosty.Sdk.DbObjects;
 
-public class DbObjectString : DbObject
+/// <remarks><b>Encoding:</b> UTF-8</remarks>
+public sealed class DbObjectString : DbObject
 {
     private string _value;
 
-    protected internal DbObjectString(Type inType)
-        : base(inType)
+    internal DbObjectString(Type type)
+        : base(type)
     {
         _value = string.Empty;
     }
 
-    public DbObjectString(string inValue)
+    public DbObjectString(string value)
         : base(Type.String | Type.Anonymous)
     {
-        _value = inValue;
+        ArgumentNullException.ThrowIfNull(value);
+
+        _value = value;
     }
 
-    public DbObjectString(string inName, string inValue)
-        : base(Type.String, inName)
+    public DbObjectString(string name, string value)
+        : base(Type.String, name)
     {
-        _value = inValue;
+        ArgumentNullException.ThrowIfNull(value);
+
+        _value = value;
     }
 
     public override string AsString()
@@ -29,17 +34,13 @@ public class DbObjectString : DbObject
         return _value;
     }
 
-    protected override void InternalSerialize(DataAccessor accessor)
+    private protected override void InternalSerialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         accessor.WriteSizedString(_value);
     }
 
-    protected override void InternalDeserialize(DataAccessor accessor)
+    private protected override void InternalDeserialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         _value = accessor.ReadSizedString();
     }
 

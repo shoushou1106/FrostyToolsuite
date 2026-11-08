@@ -1,26 +1,26 @@
 ﻿using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.DbObjectElements;
+namespace Frosty.Sdk.DbObjects;
 
-public class DbObjectBool : DbObject
+public sealed class DbObjectBool : DbObject
 {
     private bool _value;
 
-    protected internal DbObjectBool(Type inType)
-        : base(inType)
+    internal DbObjectBool(Type type)
+        : base(type)
     {
     }
 
-    public DbObjectBool(bool inValue)
+    public DbObjectBool(bool value)
         : base(Type.Boolean | Type.Anonymous)
     {
-        _value = inValue;
+        _value = value;
     }
 
-    public DbObjectBool(string inName, bool inValue)
-        : base(Type.Boolean, inName)
+    public DbObjectBool(string name, bool value)
+        : base(Type.Boolean, name)
     {
-        _value = inValue;
+        _value = value;
     }
 
     public override bool AsBoolean()
@@ -28,17 +28,13 @@ public class DbObjectBool : DbObject
         return _value;
     }
 
-    protected override void InternalSerialize(DataAccessor accessor)
+    private protected override void InternalSerialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         accessor.WriteByte((byte)(_value ? 1 : 0));
     }
 
-    protected override void InternalDeserialize(DataAccessor accessor)
+    private protected override void InternalDeserialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         _value = accessor.ReadByte() != 0;
     }
 

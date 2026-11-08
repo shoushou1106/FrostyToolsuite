@@ -1,27 +1,31 @@
 ﻿using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.DbObjectElements;
+namespace Frosty.Sdk.DbObjects;
 
-public class DbObjectBlob : DbObject
+public sealed class DbObjectBlob : DbObject
 {
     private byte[] _value;
 
-    protected internal DbObjectBlob(Type inType)
-        : base(inType)
+    internal DbObjectBlob(Type type)
+        : base(type)
     {
         _value = [];
     }
 
-    public DbObjectBlob(byte[] inValue)
+    public DbObjectBlob(byte[] value)
         : base(Type.Blob | Type.Anonymous)
     {
-        _value = inValue;
+        ArgumentNullException.ThrowIfNull(value);
+
+        _value = value;
     }
 
-    public DbObjectBlob(string inName, byte[] inValue)
-        : base(Type.Blob, inName)
+    public DbObjectBlob(string name, byte[] value)
+        : base(Type.Blob, name)
     {
-        _value = inValue;
+        ArgumentNullException.ThrowIfNull(value);
+
+        _value = value;
     }
 
     public override byte[] AsBlob()
@@ -29,24 +33,21 @@ public class DbObjectBlob : DbObject
         return _value;
     }
 
-    protected override void InternalSerialize(DataAccessor accessor)
+    private protected override void InternalSerialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         accessor.Write7BitEncodedInt32(_value.Length);
         accessor.Write(_value);
     }
 
-    protected override void InternalDeserialize(DataAccessor accessor)
+    private protected override void InternalDeserialize(DataAccessor accessor)
     {
-        ArgumentNullException.ThrowIfNull(accessor);
-
         _value = new byte[accessor.Read7BitEncodedInt32()];
         accessor.ReadExactly(_value);
     }
 
-    public override string? ToString()
+    /// <remarks>Shows only the length, a blob can be megabytes long.</remarks>
+    public override string ToString()
     {
-        return _value.ToString();
+        return $"byte[{_value.Length}]";
     }
 }
