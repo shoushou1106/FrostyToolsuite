@@ -1,20 +1,25 @@
 using Frosty.Sdk.IO;
+
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class ClassInfo(ClassInfoData data) : TypeInfo(data)
 {
-    private long _superClassPtr;
     private long _defaultInstancePtr;
+    private long _superClassPtr;
 
     public ClassInfo? GetSuperClassInfo()
-        => GetDirectSuperClassInfo() ?? ((ClassInfoData)_data).GetSuperClassInfo();
+    {
+        return GetDirectSuperClassInfo() ?? ((ClassInfoData)_data).GetSuperClassInfo();
+    }
 
     internal ClassInfo? GetDirectSuperClassInfo()
-        => _superClassPtr != 0 && TypeInfoMapping!.TryGetValue(_superClassPtr, out TypeInfo? superType)
+    {
+        return _superClassPtr != 0 && TypeInfoMapping!.TryGetValue(_superClassPtr, out TypeInfo? superType)
             ? superType as ClassInfo
             : null;
+    }
 
     protected override void Read(MemoryReader reader)
     {

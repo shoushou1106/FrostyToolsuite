@@ -6,6 +6,11 @@ namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal class TypeInfo(TypeInfoData data)
 {
+    protected readonly TypeInfoData _data = data;
+    private long _next;
+
+    protected long _this;
+
     public static int Version
     {
         get
@@ -46,7 +51,8 @@ internal class TypeInfo(TypeInfoData data)
 
             // Prev TypeInfo and Signature as uint in TypeInfoData
             // 2019.0, 2020.0, 2021.1.1, 2021.2.0, 2021.2.3
-            return ProfilesLibrary.FrostbiteVersion <= "2021.2.3" ? 6
+            return ProfilesLibrary.FrostbiteVersion <= "2021.2.3"
+                ? 6
                 // Prev TypeInfo and Signature as uint in TypeInfoData
                 // 2019.0, 2020.0, 2021.1.1, 2021.2.0, 2021.2.3
                 : 7;
@@ -54,10 +60,6 @@ internal class TypeInfo(TypeInfoData data)
     }
 
     public static Dictionary<long, TypeInfo>? TypeInfoMapping { get; set; }
-
-    protected long _this;
-    protected readonly TypeInfoData _data = data;
-    private long _next;
 
     internal long TypeInfoPtr => _this;
 
@@ -81,18 +83,21 @@ internal class TypeInfo(TypeInfoData data)
         return retVal;
     }
 
-    public static TypeInfo CreateTypeInfo(TypeInfoData data) => data switch
+    public static TypeInfo CreateTypeInfo(TypeInfoData data)
     {
-        StructInfoData structData => new StructInfo(structData),
-        ClassInfoData classData => new ClassInfo(classData),
-        ArrayInfoData arrayData => new ArrayInfo(arrayData),
-        EnumInfoData enumData => new EnumInfo(enumData),
-        FunctionInfoData functionData => new FunctionInfo(functionData),
-        DelegateInfoData delegateData => new DelegateInfo(delegateData),
-        InterfaceInfoData interfaceData => new InterfaceInfo(interfaceData),
-        PrimitiveInfoData primitiveData => new PrimitiveInfo(primitiveData),
-        _ => new TypeInfo(data)
-    };
+        return data switch
+        {
+            StructInfoData structData => new StructInfo(structData),
+            ClassInfoData classData => new ClassInfo(classData),
+            ArrayInfoData arrayData => new ArrayInfo(arrayData),
+            EnumInfoData enumData => new EnumInfo(enumData),
+            FunctionInfoData functionData => new FunctionInfo(functionData),
+            DelegateInfoData delegateData => new DelegateInfo(delegateData),
+            InterfaceInfoData interfaceData => new InterfaceInfo(interfaceData),
+            PrimitiveInfoData primitiveData => new PrimitiveInfo(primitiveData),
+            _ => new TypeInfo(data)
+        };
+    }
 
     protected virtual void Read(MemoryReader reader)
     {
@@ -119,7 +124,10 @@ internal class TypeInfo(TypeInfoData data)
         _ = reader.ReadUInt16(); // Flags
     }
 
-    public virtual string ReadDefaultValue(MemoryReader reader) => string.Empty;
+    public virtual string ReadDefaultValue(MemoryReader reader)
+    {
+        return string.Empty;
+    }
 
     public TypeInfo? GetNextTypeInfo(MemoryReader reader)
     {
@@ -132,11 +140,20 @@ internal class TypeInfo(TypeInfoData data)
         return ReadTypeInfo(reader);
     }
 
-    public string GetName() => _data.CleanUpName();
+    public string GetName()
+    {
+        return _data.CleanUpName();
+    }
 
-    public string GetFullName() => _data.GetFullName();
+    public string GetFullName()
+    {
+        return _data.GetFullName();
+    }
 
-    public TypeFlags GetFlags() => _data.GetFlags();
+    public TypeFlags GetFlags()
+    {
+        return _data.GetFlags();
+    }
 
     public void CreateType(StringBuilder sb)
     {
@@ -155,5 +172,8 @@ internal class TypeInfo(TypeInfoData data)
         sb.AppendLine("}");
     }
 
-    public void UpdateName() => _data.UpdateName();
+    public void UpdateName()
+    {
+        _data.UpdateName();
+    }
 }

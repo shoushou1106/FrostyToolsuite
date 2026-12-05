@@ -3,6 +3,7 @@ using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
+
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Frosty.Sdk.TypeSdk.Dumping;
@@ -11,9 +12,15 @@ internal sealed class ArrayInfoData : TypeInfoData
 {
     private long _typeInfoPtr;
 
-    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    public TypeInfo GetTypeInfo()
+    {
+        return TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    }
 
-    public long GetTypeInfoPtr() => _typeInfoPtr;
+    public long GetTypeInfoPtr()
+    {
+        return _typeInfoPtr;
+    }
 
     protected override void Read(MemoryReader reader)
     {
@@ -48,7 +55,7 @@ internal sealed class ArrayInfoData : TypeInfoData
         {
             sb.AppendLine(
                 CultureInfo.InvariantCulture,
-                $"[{nameof(ArrayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, quote: true)})]");
+                $"[{nameof(ArrayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, true)})]");
         }
 
         sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(EbxArrayMetaAttribute)}({(ushort)_flags})]");

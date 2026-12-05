@@ -9,6 +9,7 @@ using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO;
 using Frosty.Sdk.Managers;
+
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk;
@@ -29,6 +30,8 @@ public static class TypeLibrary
     private static SdkAssemblyLoadContext? s_loadContext;
 
     public static bool IsInitialized { get; private set; }
+
+    public static IReadOnlyList<IFrostbiteType> AllTypes => Types;
 
     public static bool Initialize()
     {
@@ -162,8 +165,6 @@ public static class TypeLibrary
         RegisterTypeInfoAsset(type);
     }
 
-    public static IReadOnlyList<IFrostbiteType> AllTypes => Types;
-
     public static IFrostbiteType? GetType(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -197,7 +198,8 @@ public static class TypeLibrary
     }
 
     /// <summary>
-    ///     Determines whether <paramref name="frostbiteType" /> is the same type as or derives from <paramref name="baseTypeName" />.
+    ///     Determines whether <paramref name="frostbiteType" /> is the same type as or derives from
+    ///     <paramref name="baseTypeName" />.
     /// </summary>
     public static bool IsSameOrSubclassOf(IFrostbiteType frostbiteType, string baseTypeName)
     {
@@ -216,7 +218,8 @@ public static class TypeLibrary
     }
 
     /// <summary>
-    ///     Determines whether <paramref name="typeName" /> is the same type as or derives from <paramref name="baseTypeName" />.
+    ///     Determines whether <paramref name="typeName" /> is the same type as or derives from
+    ///     <paramref name="baseTypeName" />.
     /// </summary>
     public static bool IsSameOrSubclassOf(string typeName, string baseTypeName)
     {
@@ -302,7 +305,9 @@ public static class TypeLibrary
     }
 
     private static IFrostbiteType ResolveTypeByIndex(int index)
-        => (index & TypeInfoAssetFlag) != 0 ? TypeInfoAssets[index & ~TypeInfoAssetFlag] : Types[index];
+    {
+        return (index & TypeInfoAssetFlag) != 0 ? TypeInfoAssets[index & ~TypeInfoAssetFlag] : Types[index];
+    }
 
     private static void RegisterTypeInfoAsset(TypeInfoAsset type)
     {
@@ -354,8 +359,11 @@ public static class TypeLibrary
         TypeInfoAssets.Clear();
     }
 
-    private sealed class SdkAssemblyLoadContext() : AssemblyLoadContext("FrostbiteSdk", isCollectible: true)
+    private sealed class SdkAssemblyLoadContext() : AssemblyLoadContext("FrostbiteSdk", true)
     {
-        protected override Assembly? Load(AssemblyName assemblyName) => null;
+        protected override Assembly? Load(AssemblyName assemblyName)
+        {
+            return null;
+        }
     }
 }

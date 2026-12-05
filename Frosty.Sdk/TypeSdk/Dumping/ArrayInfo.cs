@@ -1,6 +1,7 @@
 using System.Text;
 
 using Frosty.Sdk.IO;
+
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk.Dumping;
@@ -9,7 +10,10 @@ internal sealed class ArrayInfo(ArrayInfoData data) : TypeInfo(data)
 {
     public static Dictionary<long, long>? Mapping { get; set; }
 
-    public TypeInfo GetTypeInfo() => ((ArrayInfoData)_data).GetTypeInfo();
+    public TypeInfo GetTypeInfo()
+    {
+        return ((ArrayInfoData)_data).GetTypeInfo();
+    }
 
     protected override void Read(MemoryReader reader)
     {
@@ -43,5 +47,8 @@ internal sealed class ArrayInfo(ArrayInfoData data) : TypeInfo(data)
         return "new()";
     }
 
-    public void CreateArrayAttributes(StringBuilder sb) => _data.CreateType(sb);
+    public void CreateArrayAttributes(StringBuilder sb)
+    {
+        _data.CreateType(sb);
+    }
 }

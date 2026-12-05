@@ -11,9 +11,15 @@ namespace Frosty.Sdk.TypeSdk;
 /// </summary>
 public sealed class SdkType : IFrostbiteType
 {
-    private uint? _nameHash;
     private Guid? _guid;
+    private uint? _nameHash;
     private uint? _signature;
+
+    public SdkType(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        Type = type;
+    }
 
     public string Name => field ??= Type.GetName();
 
@@ -49,12 +55,6 @@ public sealed class SdkType : IFrostbiteType
             TypeFlags.CategoryEnum categoryEnum = flags?.GetCategoryEnum() ?? TypeFlags.CategoryEnum.Class;
             return new TypeFlags(typeEnum, categoryEnum);
         }
-    }
-
-    public SdkType(Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-        Type = type;
     }
 
     public bool IsSubclassOf(IFrostbiteType frostbiteType)

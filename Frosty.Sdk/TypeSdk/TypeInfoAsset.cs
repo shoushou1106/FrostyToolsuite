@@ -8,23 +8,6 @@ namespace Frosty.Sdk.TypeSdk;
 /// </summary>
 public sealed class TypeInfoAsset : IFrostbiteType
 {
-    public string Name { get; }
-    public uint NameHash { get; }
-
-    // CA1720: Identifiers should not contain type names
-#pragma warning disable CA1720
-    public Guid Guid { get; }
-#pragma warning restore CA1720
-
-    public uint Signature { get; }
-
-    /// <inheritdoc />
-    /// I don't think these types ever get written in EBX -- 2024 by wannkunstbeikor
-    public Type? Type => null;
-
-    /// <inheritdoc />
-    public TypeFlags Flags => default;
-
     public TypeInfoAsset(Guid typeGuid, object asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
@@ -44,6 +27,23 @@ public sealed class TypeInfoAsset : IFrostbiteType
         Guid = typeGuid;
         Signature = uint.MaxValue;
     }
+
+    public string Name { get; }
+    public uint NameHash { get; }
+
+    // CA1720: Identifiers should not contain type names
+#pragma warning disable CA1720
+    public Guid Guid { get; }
+#pragma warning restore CA1720
+
+    public uint Signature { get; }
+
+    /// <inheritdoc />
+    /// I don't think these types ever get written in EBX -- 2024 by wannkunstbeikor
+    public Type? Type => null;
+
+    /// <inheritdoc />
+    public TypeFlags Flags => default;
 
     /// <inheritdoc />
     public bool IsSubclassOf(IFrostbiteType frostbiteType)

@@ -4,13 +4,19 @@ namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class MethodInfo
 {
+    private long _functionInfoPtr;
     private uint _nameHash;
     private long _unknownPtr;
-    private long _functionInfoPtr;
 
-    public FunctionInfo GetFunctionInfo() => (FunctionInfo)TypeInfo.TypeInfoMapping![_functionInfoPtr];
+    public FunctionInfo GetFunctionInfo()
+    {
+        return (FunctionInfo)TypeInfo.TypeInfoMapping![_functionInfoPtr];
+    }
 
-    public FunctionInfo GetFunctionInfo2() => (FunctionInfo)TypeInfo.TypeInfoMapping![_unknownPtr];
+    public FunctionInfo GetFunctionInfo2()
+    {
+        return (FunctionInfo)TypeInfo.TypeInfoMapping![_unknownPtr];
+    }
 
     public bool Read(MemoryReader reader)
     {

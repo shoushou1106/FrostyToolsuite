@@ -53,7 +53,7 @@ public readonly struct TypeFlags(ushort flags) : IEquatable<TypeFlags>
         Primitive = 3, // FB < 2016
         Array = 4,
         Enum = 5,
-        Function = 6,  // FB < 2018
+        Function = 6, // FB < 2018
         Interface = 7,
         Delegate = 8
     }
@@ -68,8 +68,8 @@ public readonly struct TypeFlags(ushort flags) : IEquatable<TypeFlags>
         MetaData = 1 << 1,
         Homogeneous = 1 << 2,
         AlwaysPersist = 1 << 3, // Only valid on fields
-        Exposed = 1 << 3,       // Only valid on fields
-        FlagsEnum = 1 << 3,     // Enum is a bitfield only valid on enums
+        Exposed = 1 << 3, // Only valid on fields
+        FlagsEnum = 1 << 3, // Enum is a bitfield only valid on enums
         LayoutImmutable = 1 << 4,
         Blittable = 1 << 5
     }
@@ -97,44 +97,92 @@ public readonly struct TypeFlags(ushort flags) : IEquatable<TypeFlags>
     {
     }
 
-    public TypeEnum GetTypeEnum() => GetTypeEnum(ProfilesLibrary.FrostbiteVersion);
+    public TypeEnum GetTypeEnum()
+    {
+        return GetTypeEnum(ProfilesLibrary.FrostbiteVersion);
+    }
 
     internal TypeEnum GetTypeEnum(FrostbiteVersion version)
-        => (TypeEnum)((_flags >> GetTypeShift(version)) & TypeMask);
+    {
+        return (TypeEnum)((_flags >> GetTypeShift(version)) & TypeMask);
+    }
 
-    public CategoryEnum GetCategoryEnum() => GetCategoryEnum(ProfilesLibrary.FrostbiteVersion);
+    public CategoryEnum GetCategoryEnum()
+    {
+        return GetCategoryEnum(ProfilesLibrary.FrostbiteVersion);
+    }
 
     internal CategoryEnum GetCategoryEnum(FrostbiteVersion version)
-        => (CategoryEnum)((_flags >> GetCategoryShift(version)) & GetCategoryMask(version));
+    {
+        return (CategoryEnum)((_flags >> GetCategoryShift(version)) & GetCategoryMask(version));
+    }
 
     // CA1024: Use properties where appropriate
     // Flags conflicts with nested enum TypeFlags.Flags and pairs with GetTypeEnum()/GetCategoryEnum()
 #pragma warning disable CA1024
-    public Flags GetFlags() => (Flags)(_flags >> FlagsShift);
+    public Flags GetFlags()
+    {
+        return (Flags)(_flags >> FlagsShift);
+    }
 #pragma warning restore CA1024
 
-    public ushort ToUInt16() => _flags;
+    public ushort ToUInt16()
+    {
+        return _flags;
+    }
 
-    public static TypeFlags FromUInt16(ushort value) => new(value);
+    public static TypeFlags FromUInt16(ushort value)
+    {
+        return new TypeFlags(value);
+    }
 
-    public bool Equals(TypeFlags other) => _flags == other._flags;
+    public bool Equals(TypeFlags other)
+    {
+        return _flags == other._flags;
+    }
 
-    public override bool Equals([NotNullWhen(true)] object? obj) => obj is TypeFlags other && Equals(other);
+    public override bool Equals([NotNullWhen(true)] object? obj)
+    {
+        return obj is TypeFlags other && Equals(other);
+    }
 
-    public override int GetHashCode() => _flags.GetHashCode();
+    public override int GetHashCode()
+    {
+        return _flags.GetHashCode();
+    }
 
-    public static bool operator ==(TypeFlags left, TypeFlags right) => left.Equals(right);
+    public static bool operator ==(TypeFlags left, TypeFlags right)
+    {
+        return left.Equals(right);
+    }
 
-    public static bool operator !=(TypeFlags left, TypeFlags right) => !left.Equals(right);
+    public static bool operator !=(TypeFlags left, TypeFlags right)
+    {
+        return !left.Equals(right);
+    }
 
-    public static implicit operator ushort(TypeFlags value) => value._flags;
+    public static implicit operator ushort(TypeFlags value)
+    {
+        return value._flags;
+    }
 
-    public static implicit operator TypeFlags(ushort value) => new(value);
+    public static implicit operator TypeFlags(ushort value)
+    {
+        return new TypeFlags(value);
+    }
 
-    private static int GetCategoryShift(FrostbiteVersion version) => version >= "2018" ? 0x01 : 0x02;
+    private static int GetCategoryShift(FrostbiteVersion version)
+    {
+        return version >= "2018" ? 0x01 : 0x02;
+    }
 
     private static int GetCategoryMask(FrostbiteVersion version)
-        => version >= "2016" ? (version >= "2018" ? 0x0F : 0x07) : 0x03;
+    {
+        return version >= "2016" ? (version >= "2018" ? 0x0F : 0x07) : 0x03;
+    }
 
-    private static int GetTypeShift(FrostbiteVersion version) => version >= "2016" ? 0x05 : 0x04;
+    private static int GetTypeShift(FrostbiteVersion version)
+    {
+        return version >= "2016" ? 0x05 : 0x04;
+    }
 }

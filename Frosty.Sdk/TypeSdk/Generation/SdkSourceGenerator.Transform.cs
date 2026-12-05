@@ -152,7 +152,7 @@ internal sealed partial class SdkSourceGenerator
         string type = field.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         bool isCollection = field.Type is INamedTypeSymbol { IsGenericType: true } namedType
                             && namedType.ConstructedFrom.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                               == "global::System.Collections.ObjectModel.ObservableCollection<T>";
+                            == "global::System.Collections.ObjectModel.ObservableCollection<T>";
         bool isCString = field.Type.Name == "CString"
                          && !isCollection;
         ImmutableArray<string> attributes =

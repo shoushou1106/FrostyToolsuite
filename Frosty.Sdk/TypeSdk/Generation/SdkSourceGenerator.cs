@@ -4,6 +4,7 @@ using System.Text;
 
 using Frosty.Sdk.TypeSdk.Dumping;
 using Frosty.Sdk.Utils;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -181,6 +182,7 @@ internal sealed partial class SdkSourceGenerator : IIncrementalGenerator
 
         return context.Namespace is null
             ? string.Create(CultureInfo.InvariantCulture, $"{typePath}.{hash:x8}")
-            : string.Create(CultureInfo.InvariantCulture, $"{context.Namespace.Replace('.', '/')}/{typePath}.{hash:x8}");
+            : string.Create(CultureInfo.InvariantCulture,
+                $"{context.Namespace.Replace('.', '/')}/{typePath}.{hash:x8}");
     }
 }

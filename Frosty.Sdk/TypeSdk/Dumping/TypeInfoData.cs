@@ -3,6 +3,7 @@ using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
+
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging;
 
@@ -12,22 +13,22 @@ internal class TypeInfoData
 {
     private static Dictionary<long, TypeInfo>? s_structLookupSource;
     private static HashSet<(string NameSpace, string RawName)>? s_structNames;
+    protected byte _alignment;
+    protected long _arrayInfoPtr;
+    protected ushort _fieldCount;
+    protected TypeFlags _flags;
+    protected Guid _guid;
+
+    protected string _name = string.Empty;
+    protected uint _nameHash;
+    protected string _nameSpace = string.Empty;
+    protected uint _signature;
+    protected ushort _size;
 
     public long TypeInfoPtr { get; set; }
 
     internal string NameSpace => _nameSpace;
     internal string RawName => _name;
-
-    protected string _name = string.Empty;
-    protected uint _nameHash;
-    protected TypeFlags _flags;
-    protected ushort _size;
-    protected Guid _guid;
-    protected string _nameSpace = string.Empty;
-    protected long _arrayInfoPtr;
-    protected byte _alignment;
-    protected ushort _fieldCount;
-    protected uint _signature;
 
     public static TypeInfoData ReadTypeInfoData(MemoryReader reader)
     {
@@ -153,9 +154,15 @@ internal class TypeInfoData
         }
     }
 
-    public void SetGuid(Guid guid) => _guid = guid;
+    public void SetGuid(Guid guid)
+    {
+        _guid = guid;
+    }
 
-    public TypeFlags GetFlags() => _flags;
+    public TypeFlags GetFlags()
+    {
+        return _flags;
+    }
 
     public void CreateNamespace(StringBuilder sb)
     {
@@ -202,8 +209,10 @@ internal class TypeInfoData
     public virtual void CreateType(StringBuilder sb)
     {
         sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(TypeOffsetAttribute)}(0x{TypeInfoPtr:X})]");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(EbxTypeMetaAttribute)}({(ushort)_flags}, {_alignment}, {_size})]");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(DisplayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, quote: true)})]");
+        sb.AppendLine(CultureInfo.InvariantCulture,
+            $"[{nameof(EbxTypeMetaAttribute)}({(ushort)_flags}, {_alignment}, {_size})]");
+        sb.AppendLine(CultureInfo.InvariantCulture,
+            $"[{nameof(DisplayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, true)})]");
 
         if (_nameHash != uint.MaxValue)
         {
@@ -228,12 +237,17 @@ internal class TypeInfoData
         }
     }
 
-    public string CleanUpName() => CleanUpString(_name);
+    public string CleanUpName()
+    {
+        return CleanUpString(_name);
+    }
 
     internal static string EscapeIdentifier(string identifier)
-        => SyntaxFacts.GetKeywordKind(identifier) != SyntaxKind.None
+    {
+        return SyntaxFacts.GetKeywordKind(identifier) != SyntaxKind.None
             ? string.Create(CultureInfo.InvariantCulture, $"@{identifier}")
             : identifier;
+    }
 
     internal static void ResetStructLookupCache()
     {
@@ -248,7 +262,10 @@ internal class TypeInfoData
         return SanitizeSegment(leaf);
     }
 
-    public void SetArrayInfoPtr(long arrayInfoPtr) => _arrayInfoPtr = arrayInfoPtr;
+    public void SetArrayInfoPtr(long arrayInfoPtr)
+    {
+        _arrayInfoPtr = arrayInfoPtr;
+    }
 
     public string GetFullName()
     {

@@ -42,29 +42,29 @@ internal sealed class DelegateInfoData : TypeInfoData
         string arguments = ParameterInfo.FormatFunctionArguments(_parameterInfos);
         string cleanName = CleanUpName();
         sb.AppendLine(CultureInfo.InvariantCulture, $$"""
-                        [{{nameof(FunctionAttribute)}}({{arguments}})]
-                        public struct {{cleanName}} : global::Frosty.Sdk.Interfaces.{{nameof(IDelegate)}}, global::System.IEquatable<{{cleanName}}>
-                        {
-                            public global::Frosty.Sdk.Interfaces.IFrostbiteType? {{nameof(IDelegate.FunctionType)}} { get; set; }
+                                                      [{{nameof(FunctionAttribute)}}({{arguments}})]
+                                                      public struct {{cleanName}} : global::Frosty.Sdk.Interfaces.{{nameof(IDelegate)}}, global::System.IEquatable<{{cleanName}}>
+                                                      {
+                                                          public global::Frosty.Sdk.Interfaces.IFrostbiteType? {{nameof(IDelegate.FunctionType)}} { get; set; }
 
-                            public override bool Equals(object? obj) => obj is {{cleanName}} other && Equals(other);
+                                                          public override bool Equals(object? obj) => obj is {{cleanName}} other && Equals(other);
 
-                            public bool Equals({{cleanName}} other)
-                            {
-                                return global::System.Collections.Generic.EqualityComparer<global::Frosty.Sdk.Interfaces.IFrostbiteType?>.Default.Equals(
-                                    {{nameof(IDelegate.FunctionType)}},
-                                    other.{{nameof(IDelegate.FunctionType)}});
-                            }
+                                                          public bool Equals({{cleanName}} other)
+                                                          {
+                                                              return global::System.Collections.Generic.EqualityComparer<global::Frosty.Sdk.Interfaces.IFrostbiteType?>.Default.Equals(
+                                                                  {{nameof(IDelegate.FunctionType)}},
+                                                                  other.{{nameof(IDelegate.FunctionType)}});
+                                                          }
 
-                            public static bool operator ==({{cleanName}} left, {{cleanName}} right) => left.Equals(right);
+                                                          public static bool operator ==({{cleanName}} left, {{cleanName}} right) => left.Equals(right);
 
-                            public static bool operator !=({{cleanName}} left, {{cleanName}} right) => !left.Equals(right);
+                                                          public static bool operator !=({{cleanName}} left, {{cleanName}} right) => !left.Equals(right);
 
-                            public override int GetHashCode()
-                            {
-                                return {{nameof(IDelegate.FunctionType)}}?.GetHashCode() ?? 0;
-                            }
-                        }
-                        """);
+                                                          public override int GetHashCode()
+                                                          {
+                                                              return {{nameof(IDelegate.FunctionType)}}?.GetHashCode() ?? 0;
+                                                          }
+                                                      }
+                                                      """);
     }
 }

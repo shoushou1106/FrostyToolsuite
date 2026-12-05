@@ -10,10 +10,10 @@ namespace Frosty.Sdk.TypeSdk.Generation;
 
 internal sealed class MetaCollector : CSharpSyntaxWalker
 {
+    private readonly Dictionary<string, Dictionary<string, MetaProperty>> _meta = new(StringComparer.Ordinal);
+
     public static ImmutableDictionary<string, ImmutableDictionary<string, MetaProperty>> Embedded { get; } =
         LoadEmbeddedMeta();
-
-    private readonly Dictionary<string, Dictionary<string, MetaProperty>> _meta = new(StringComparer.Ordinal);
 
     public override void VisitClassDeclaration(ClassDeclarationSyntax node)
     {
@@ -28,7 +28,8 @@ internal sealed class MetaCollector : CSharpSyntaxWalker
     public ImmutableDictionary<string, ImmutableDictionary<string, MetaProperty>> ToImmutable()
     {
         ImmutableDictionary<string, ImmutableDictionary<string, MetaProperty>>.Builder builder =
-            ImmutableDictionary.CreateBuilder<string, ImmutableDictionary<string, MetaProperty>>(StringComparer.Ordinal);
+            ImmutableDictionary
+                .CreateBuilder<string, ImmutableDictionary<string, MetaProperty>>(StringComparer.Ordinal);
 
         foreach ((string typeName, Dictionary<string, MetaProperty> properties) in _meta)
         {

@@ -7,10 +7,13 @@ namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class ParameterInfo
 {
-    private long _typeInfoPtr;
     private byte _type;
+    private long _typeInfoPtr;
 
-    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    public TypeInfo GetTypeInfo()
+    {
+        return TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    }
 
     public void Read(MemoryReader reader)
     {
@@ -40,11 +43,11 @@ internal sealed class ParameterInfo
             {
                 case 0:
                 case 1:
-                    AppendArgument(argumentTypes, typeName, isPointer: false);
+                    AppendArgument(argumentTypes, typeName, false);
                     break;
                 case 2:
                 case 3:
-                    AppendArgument(argumentTypes, typeName, isPointer: true);
+                    AppendArgument(argumentTypes, typeName, true);
                     break;
             }
         }

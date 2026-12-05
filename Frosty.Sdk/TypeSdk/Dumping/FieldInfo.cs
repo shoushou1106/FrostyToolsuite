@@ -10,17 +10,31 @@ namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class FieldInfo : IComparable<FieldInfo>
 {
+    private string? _defaultValue;
     private string _name = string.Empty;
     private uint _nameHash;
     private uint _offset;
     private long _typeInfoPtr;
-    private string? _defaultValue;
 
-    public string GetName() => _name;
+    public int CompareTo(FieldInfo? other)
+    {
+        return other is null ? 1 : _offset.CompareTo(other._offset);
+    }
 
-    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    public string GetName()
+    {
+        return _name;
+    }
 
-    public int GetEnumValue() => (int)_typeInfoPtr;
+    public TypeInfo GetTypeInfo()
+    {
+        return TypeInfo.TypeInfoMapping![_typeInfoPtr];
+    }
+
+    public int GetEnumValue()
+    {
+        return (int)_typeInfoPtr;
+    }
 
     public void Read(MemoryReader reader, uint typeHash, string typeName)
     {
@@ -63,7 +77,7 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
         // Per-field TypeFlags
         // CreateField currently emits the field type's TypeFlags, throwing away
         _ = reader.ReadUInt16();
-        
+
         _offset = TypeInfo.Version > 6 ? reader.ReadUInt32() : reader.ReadUInt16();
         _typeInfoPtr = reader.ReadInt64();
 
@@ -86,7 +100,9 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
     }
 
     public void LoadDefaultValue(MemoryReader reader, long instancePtr)
-        => _defaultValue = ReadValue(reader, instancePtr);
+    {
+        _defaultValue = ReadValue(reader, instancePtr);
+    }
 
     public string ReadValue(MemoryReader reader, long instancePtr)
     {
@@ -137,7 +153,7 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
         string baseTypeArg = isClass
             ? string.Create(CultureInfo.InvariantCulture, $"typeof({type.GetFullName()})")
             : "null";
-        
+
         sb.AppendLine(
             CultureInfo.InvariantCulture,
             $"[{nameof(EbxFieldMetaAttribute)}({(ushort)flags}, {_offset}, {baseTypeArg})]");
@@ -149,8 +165,6 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
 
         sb.AppendLine(CultureInfo.InvariantCulture, $"private {typeName} _{_name}{initializer};");
     }
-
-    public int CompareTo(FieldInfo? other) => other is null ? 1 : _offset.CompareTo(other._offset);
 
     public void UpdateName(uint typeHash)
     {

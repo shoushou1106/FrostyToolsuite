@@ -8,8 +8,8 @@ namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class ClassInfoData : TypeInfoData
 {
-    private long _superClassPtr;
     private readonly List<FieldInfo> _fieldInfos = [];
+    private long _superClassPtr;
 
     public ClassInfo? GetSuperClassInfo()
     {
@@ -57,7 +57,7 @@ internal sealed class ClassInfoData : TypeInfoData
                 _fieldInfos.Add(field);
             }
         }
-        
+
         // TODO: What to do with functions (MethodInfo)
         // Code is commented because not actually used and wasting performance
         // if (TypeInfo.Version > 5 && methodInfosPtr != 0)
@@ -122,7 +122,10 @@ internal sealed class ClassInfoData : TypeInfoData
         sb.AppendLine("}");
     }
 
-    public int GetFieldCount() => _fieldCount;
+    public int GetFieldCount()
+    {
+        return _fieldCount;
+    }
 
     public override void UpdateName()
     {

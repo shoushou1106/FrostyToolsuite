@@ -82,7 +82,7 @@ internal sealed class StructInfoData : TypeInfoData
         }
 
         sb.Append('}');
-        
+
         return sb.ToString();
     }
 
