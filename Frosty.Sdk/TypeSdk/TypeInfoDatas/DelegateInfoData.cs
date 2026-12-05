@@ -45,13 +45,13 @@ internal sealed class DelegateInfoData : TypeInfoData
                         [{{nameof(FunctionAttribute)}}({{arguments}})]
                         public struct {{cleanName}} : global::Frosty.Sdk.Interfaces.{{nameof(IDelegate)}}, global::System.IEquatable<{{cleanName}}>
                         {
-                            public global::Frosty.Sdk.Interfaces.IType? {{nameof(IDelegate.FunctionType)}} { get; set; }
+                            public global::Frosty.Sdk.Interfaces.IFrostbiteType? {{nameof(IDelegate.FunctionType)}} { get; set; }
 
                             public override bool Equals(object? obj) => obj is {{cleanName}} other && Equals(other);
 
                             public bool Equals({{cleanName}} other)
                             {
-                                return global::System.Collections.Generic.EqualityComparer<global::Frosty.Sdk.Interfaces.IType?>.Default.Equals(
+                                return global::System.Collections.Generic.EqualityComparer<global::Frosty.Sdk.Interfaces.IFrostbiteType?>.Default.Equals(
                                     {{nameof(IDelegate.FunctionType)}},
                                     other.{{nameof(IDelegate.FunctionType)}});
                             }

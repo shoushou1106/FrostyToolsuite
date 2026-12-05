@@ -162,20 +162,20 @@ public static class TypeLibrary
         RegisterTypeInfoAsset(type);
     }
 
-    public static IReadOnlyList<IType> AllTypes => Types;
+    public static IReadOnlyList<IFrostbiteType> AllTypes => Types;
 
-    public static IType? GetType(string name)
+    public static IFrostbiteType? GetType(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         return NameMapping.TryGetValue(name, out int index) ? ResolveTypeByIndex(index) : null;
     }
 
-    public static IType? GetType(uint nameHash)
+    public static IFrostbiteType? GetType(uint nameHash)
     {
         return NameHashMapping.TryGetValue(nameHash, out int index) ? ResolveTypeByIndex(index) : null;
     }
 
-    public static IType? GetType(Guid typeGuid)
+    public static IFrostbiteType? GetType(Guid typeGuid)
     {
         return GuidMapping.TryGetValue(typeGuid, out int index) ? ResolveTypeByIndex(index) : null;
     }
@@ -197,22 +197,22 @@ public static class TypeLibrary
     }
 
     /// <summary>
-    ///     Determines whether <paramref name="type" /> is the same type as or derives from <paramref name="baseTypeName" />.
+    ///     Determines whether <paramref name="frostbiteType" /> is the same type as or derives from <paramref name="baseTypeName" />.
     /// </summary>
-    public static bool IsSameOrSubclassOf(IType type, string baseTypeName)
+    public static bool IsSameOrSubclassOf(IFrostbiteType frostbiteType, string baseTypeName)
     {
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(frostbiteType);
         ArgumentNullException.ThrowIfNull(baseTypeName);
 
-        IType? checkType = GetType(baseTypeName);
+        IFrostbiteType? checkType = GetType(baseTypeName);
         if (checkType is null)
         {
             return false;
         }
 
-        return ReferenceEquals(type, checkType)
-               || string.Equals(type.Name, checkType.Name, StringComparison.Ordinal)
-               || type.IsSubclassOf(checkType);
+        return ReferenceEquals(frostbiteType, checkType)
+               || string.Equals(frostbiteType.Name, checkType.Name, StringComparison.Ordinal)
+               || frostbiteType.IsSubclassOf(checkType);
     }
 
     /// <summary>
@@ -301,7 +301,7 @@ public static class TypeLibrary
         }
     }
 
-    private static IType ResolveTypeByIndex(int index)
+    private static IFrostbiteType ResolveTypeByIndex(int index)
         => (index & TypeInfoAssetFlag) != 0 ? TypeInfoAssets[index & ~TypeInfoAssetFlag] : Types[index];
 
     private static void RegisterTypeInfoAsset(TypeInfoAsset type)

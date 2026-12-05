@@ -9,7 +9,7 @@ namespace Frosty.Sdk.TypeSdk;
 /// <summary>
 ///     A compiled SDK type based on a CLR <see cref="System.Type" />.
 /// </summary>
-public sealed class SdkType : IType
+public sealed class SdkType : IFrostbiteType
 {
     private uint? _nameHash;
     private Guid? _guid;
@@ -57,9 +57,9 @@ public sealed class SdkType : IType
         Type = type;
     }
 
-    public bool IsSubclassOf(IType type)
+    public bool IsSubclassOf(IFrostbiteType frostbiteType)
     {
-        ArgumentNullException.ThrowIfNull(type);
-        return type.Type is not null && Type.IsSubclassOf(type.Type);
+        ArgumentNullException.ThrowIfNull(frostbiteType);
+        return frostbiteType.Type is not null && Type.IsSubclassOf(frostbiteType.Type);
     }
 }

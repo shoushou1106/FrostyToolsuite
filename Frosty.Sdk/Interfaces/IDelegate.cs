@@ -11,5 +11,5 @@ public interface IDelegate
     /// <summary>
     ///     The function type that the delegate points to, or <see langword="null" /> if not set.
     /// </summary>
-    IType? FunctionType { get; set; }
+    IFrostbiteType? FunctionType { get; set; }
 }

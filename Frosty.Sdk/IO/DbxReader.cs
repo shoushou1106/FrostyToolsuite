@@ -306,7 +306,7 @@ public sealed class DbxReader
                     {
                         object? value;
 
-                        IType? valueType = typeName == "PointerRef"
+                        IFrostbiteType? valueType = typeName == "PointerRef"
                             ? new SdkType(typeof(PointerRef))
                             : TypeLibrary.GetType(typeName);
                         if (valueType is not SdkType sdkType)
@@ -359,7 +359,7 @@ public sealed class DbxReader
             case "delegate":
                 {
                     string? typeName = GetAttributeValue(node, "typeName");
-                    IType? type = typeName is null ? null : TypeLibrary.GetType(typeName);
+                    IFrostbiteType? type = typeName is null ? null : TypeLibrary.GetType(typeName);
                     PropertyInfo? property =
                         objType.GetProperty(GetAttributeValue(node, "name")!, PropertyBindingFlags);
                     if (property is not null && property.CanWrite)

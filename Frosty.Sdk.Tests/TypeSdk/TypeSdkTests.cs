@@ -76,7 +76,7 @@ internal sealed class TypeSdkTests
         const uint registeredHash = 0xDEADBEEFu;
         SampleRawTypeInfoAsset rawAsset = new(registeredName, registeredHash);
         TypeLibrary.AddTypeInfoAsset(registeredGuid, rawAsset);
-        IType? resolved = TypeLibrary.GetType(registeredGuid);
+        IFrostbiteType? resolved = TypeLibrary.GetType(registeredGuid);
 
         using (Assert.EnterMultipleScope())
         {

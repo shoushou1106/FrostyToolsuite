@@ -6,7 +6,7 @@ namespace Frosty.Sdk.TypeSdk;
 /// <summary>
 ///     Represents a type known only from an EBX <c>TypeInfoAsset</c>, with no generated CLR type.
 /// </summary>
-public sealed class TypeInfoAsset : IType
+public sealed class TypeInfoAsset : IFrostbiteType
 {
     public string Name { get; }
     public uint NameHash { get; }
@@ -46,9 +46,9 @@ public sealed class TypeInfoAsset : IType
     }
 
     /// <inheritdoc />
-    public bool IsSubclassOf(IType type)
+    public bool IsSubclassOf(IFrostbiteType frostbiteType)
     {
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(frostbiteType);
         return false;
     }
 }

@@ -268,11 +268,11 @@ public abstract class BaseEbxWriter(DataAccessor accessor)
         return _typeToDescriptor.GetValueOrDefault(hash, -1);
     }
 
-    protected int FindExistingType(IType type)
+    protected int FindExistingType(IFrostbiteType frostbiteType)
     {
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(frostbiteType);
 
-        uint hash = _useSharedTypeDescriptors ? type.NameHash : (uint)Fnv1.HashString(type.Name);
+        uint hash = _useSharedTypeDescriptors ? frostbiteType.NameHash : (uint)Fnv1.HashString(frostbiteType.Name);
 
         return _typeToDescriptor.GetValueOrDefault(hash, -1);
     }

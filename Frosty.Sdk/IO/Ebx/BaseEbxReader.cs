@@ -49,7 +49,7 @@ public abstract class BaseEbxReader(DataAccessor accessor)
         {
             // A delegate without a function type is still stored
             IDelegate @delegate = (IDelegate)Activator.CreateInstance(targetType)!;
-            @delegate.FunctionType = (IType?)value;
+            @delegate.FunctionType = (IFrostbiteType?)value;
             value = @delegate;
             return true;
         }

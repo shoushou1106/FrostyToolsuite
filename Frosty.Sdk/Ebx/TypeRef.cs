@@ -20,7 +20,7 @@ public readonly struct TypeRef : IEquatable<TypeRef>
 
     public Type? Type => InternalType?.Type;
 
-    internal IType? InternalType { get; }
+    internal IFrostbiteType? InternalType { get; }
 
     public TypeRef()
     {
@@ -43,7 +43,7 @@ public readonly struct TypeRef : IEquatable<TypeRef>
         InternalType = TypeLibrary.GetType(typeGuid);
     }
 
-    public TypeRef(IType? type)
+    public TypeRef(IFrostbiteType? type)
     {
         InternalType = type;
     }

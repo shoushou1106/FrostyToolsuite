@@ -257,15 +257,15 @@ public sealed class EbxWriter : BaseEbxWriter
         return _fixup.TypeGuids.Count - 1;
     }
 
-    private int AddType(IType type, bool addSignature)
+    private int AddType(IFrostbiteType frostbiteType, bool addSignature)
     {
-        _typeToDescriptor.Add(type.NameHash, _fixup.TypeGuids.Count);
+        _typeToDescriptor.Add(frostbiteType.NameHash, _fixup.TypeGuids.Count);
 
-        _fixup.TypeGuids.Add(type.Guid);
+        _fixup.TypeGuids.Add(frostbiteType.Guid);
 
         if (addSignature)
         {
-            _fixup.TypeSignatures.Add(type.Signature);
+            _fixup.TypeSignatures.Add(frostbiteType.Signature);
         }
 
         return _fixup.TypeGuids.Count - 1;

@@ -216,7 +216,7 @@ public sealed class EbxReader : BaseEbxReader
                 addFunc(ReadFileRef());
                 break;
             case TypeFlags.TypeEnum.Delegate:
-                // Stored like a TypeRef, but a delegate takes the function type as IType
+                // Stored like a TypeRef, but a delegate takes the function type as IFrostbiteType
                 addFunc(ReadTypeRef().InternalType);
                 break;
             case TypeFlags.TypeEnum.TypeRef:

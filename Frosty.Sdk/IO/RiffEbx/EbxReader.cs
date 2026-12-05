@@ -439,7 +439,7 @@ public sealed class EbxReader : BaseEbxReader
         return new TypeRef(_fixup.TypeGuids[typeRef]);
     }
 
-    private IType? ReadDelegate()
+    private IFrostbiteType? ReadDelegate()
     {
         uint packed = _accessor.ReadUInt32();
         _accessor.Position += 4;

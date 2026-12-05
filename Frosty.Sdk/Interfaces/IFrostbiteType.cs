@@ -5,7 +5,7 @@ namespace Frosty.Sdk.Interfaces;
 /// <summary>
 ///     A Frostbite type, either a type of the generated SDK or a type that is only known from a <c>TypeInfoAsset</c>.
 /// </summary>
-public interface IType
+public interface IFrostbiteType
 {
     /// <summary>
     ///     The Frostbite name of the type.
@@ -36,14 +36,14 @@ public interface IType
     Type? Type { get; }
 
     /// <summary>
-    ///     Determines whether the current type derives from the specified <paramref name="type" />, like
+    ///     Determines whether the current type derives from the specified <paramref name="frostbiteType" />, like
     ///     <see cref="System.Type.IsSubclassOf" />.
     /// </summary>
     /// <remarks>
     ///     <see cref="TypeInfoAsset" /> does not carries inheritance hierarchy and always returns <see langword="false" />.
     /// </remarks>
     /// <returns><see langword="false" /> if both are the same type.</returns>
-    bool IsSubclassOf(IType type);
+    bool IsSubclassOf(IFrostbiteType frostbiteType);
 
     /// <summary>
     ///     Gets the flags of the type, including its <see cref="TypeFlags.TypeEnum" />.
