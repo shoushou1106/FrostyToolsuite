@@ -5,7 +5,7 @@ using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class ArrayInfoData : TypeInfoData
 {

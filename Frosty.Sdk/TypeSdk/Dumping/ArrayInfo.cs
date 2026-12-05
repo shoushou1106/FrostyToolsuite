@@ -1,10 +1,9 @@
 using System.Text;
 
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 using Microsoft.Extensions.Logging;
 
-namespace Frosty.Sdk.TypeSdk.TypeInfos;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class ArrayInfo(ArrayInfoData data) : TypeInfo(data)
 {

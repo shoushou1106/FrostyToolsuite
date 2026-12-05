@@ -3,12 +3,10 @@ using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfoDatas;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging;
 
-namespace Frosty.Sdk.TypeSdk;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal class TypeInfoData
 {

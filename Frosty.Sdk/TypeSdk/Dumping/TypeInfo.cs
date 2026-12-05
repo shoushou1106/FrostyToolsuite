@@ -1,10 +1,8 @@
 using System.Text;
 
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfoDatas;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 
-namespace Frosty.Sdk.TypeSdk;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal class TypeInfo(TypeInfoData data)
 {

@@ -11,11 +11,13 @@ using System.Text.Json;
 using Frosty.Sdk.IO;
 using Frosty.Sdk.Managers;
 using Frosty.Sdk.TypeSdk.Generation;
-using Frosty.Sdk.TypeSdk.TypeInfos;
+using Frosty.Sdk.TypeSdk.Dumping;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.Extensions.Logging;
+
+using TypeInfo = Frosty.Sdk.TypeSdk.Dumping.TypeInfo;
 
 namespace Frosty.Sdk.TypeSdk;
 
@@ -388,7 +390,7 @@ public static class TypeSdkGenerator
                 }
                 else if (!currentName.Equals(name, StringComparison.OrdinalIgnoreCase))
                 {
-                    // A type with this hash was already added, check if its the same (ignore case)
+                    // A type with this hash was already added, check if it's the same (ignore case)
                     FrostyLogger.Logger.LogInformation(
                         "Duplicate type hash {Hash:X8}. Using \"{CurrentName}\" instead of \"{CandidateName}\".",
                         hash,
@@ -423,7 +425,7 @@ public static class TypeSdkGenerator
                 {
                     uint fieldHash = HashTypeName(field);
                     
-                    // If we havent already resolved this hash set it
+                    // If we haven't already resolved this hash set it
                     if (!dict.TryGetValue(fieldHash, out string? name))
                     {
                         continue;
@@ -435,7 +437,7 @@ public static class TypeSdkGenerator
                     }
                     else if (!name.Equals(field, StringComparison.OrdinalIgnoreCase))
                     {
-                        // A field with this hash was already added, check if its the same (ignore case)
+                        // A field with this hash was already added, check if it's the same (ignore case)
                         FrostyLogger.Logger.LogInformation(
                             "Duplicate field hash {Hash:X8}. Using \"{CurrentName}\" instead of \"{CandidateName}\".",
                             fieldHash,
@@ -506,7 +508,7 @@ public static class TypeSdkGenerator
         File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames), Encoding.UTF8);
         File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames), Encoding.UTF8);
 
-        // Update the TypeInfo with now hopefully more typenames
+        // Update the TypeInfo with now hopefully more type names
         foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping!.Values)
         {
             typeInfo.UpdateName();
@@ -524,7 +526,7 @@ public static class TypeSdkGenerator
         HashSet<string> seenLocations = new(StringComparer.OrdinalIgnoreCase);
 
         // References are read from the file of each loaded assembly.
-        // Assemblies without a file are skipped, so single file publish does not works.
+        // Assemblies without a file are skipped, so single file publish does not work.
         foreach (Assembly assembly in domainAssemblies)
         {
             if (assembly.IsDynamic

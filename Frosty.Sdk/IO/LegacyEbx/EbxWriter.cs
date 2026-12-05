@@ -646,7 +646,7 @@ public sealed class EbxWriter : BaseEbxWriter
         {
             case TypeEnum.TypeRef:
                 {
-                    writer.WriteUInt32(AddString(TypeSdk.TypeInfo.Version > 4
+                    writer.WriteUInt32(AddString(TypeSdk.Dumping.TypeInfo.Version > 4
                         ? ((TypeRef)((IPrimitive)ebxObj).ToActualType()).Guid.ToString().ToUpperInvariant()
                         : (TypeRef)((IPrimitive)ebxObj).ToActualType()));
                     break;

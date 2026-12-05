@@ -4,10 +4,9 @@ using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 using Frosty.Sdk.Utils;
 
-namespace Frosty.Sdk.TypeSdk;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class FieldInfo : IComparable<FieldInfo>
 {

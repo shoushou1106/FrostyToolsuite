@@ -3,7 +3,7 @@ using System.Text;
 
 using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class EnumInfoData : TypeInfoData
 {

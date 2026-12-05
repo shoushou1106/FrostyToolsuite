@@ -1,4 +1,4 @@
-namespace Frosty.Sdk.TypeSdk;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal static class Strings
 {

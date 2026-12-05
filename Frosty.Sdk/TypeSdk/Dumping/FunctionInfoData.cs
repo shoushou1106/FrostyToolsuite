@@ -4,7 +4,7 @@ using System.Text;
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
 
-namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class FunctionInfoData : TypeInfoData
 {

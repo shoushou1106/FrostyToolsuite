@@ -3,10 +3,9 @@ using System.Text;
 
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
+namespace Frosty.Sdk.TypeSdk.Dumping;
 
 internal sealed class PrimitiveInfoData : TypeInfoData
 {
