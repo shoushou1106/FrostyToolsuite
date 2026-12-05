@@ -42,15 +42,15 @@ internal class TypeInfoData
         {
             nameHash = reader.ReadUInt32();
 
-            if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
+            if (ProfilesLibrary.HasStrippedTypeNames && !TypeStringTable.HasStrings)
             {
-                Strings.TypeMapping.TryAdd(nameHash, string.Empty);
+                TypeStringTable.TypeMapping.TryAdd(nameHash, string.Empty);
             }
         }
 
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
-            Strings.TypeNames.Add(name);
+            TypeStringTable.TypeNames.Add(name);
         }
 
         TypeFlags flags = reader.ReadUInt16();
@@ -108,8 +108,8 @@ internal class TypeInfoData
         }
 
         if (ProfilesLibrary.HasStrippedTypeNames
-            && Strings.HasStrings
-            && Strings.TypeMapping.TryGetValue(nameHash, out string? resolvedName))
+            && TypeStringTable.HasStrings
+            && TypeStringTable.TypeMapping.TryGetValue(nameHash, out string? resolvedName))
         {
             name = resolvedName;
         }
@@ -311,8 +311,8 @@ internal class TypeInfoData
     public virtual void UpdateName()
     {
         if (ProfilesLibrary.HasStrippedTypeNames
-            && Strings.HasStrings
-            && Strings.TypeMapping.TryGetValue(_nameHash, out string? resolvedName))
+            && TypeStringTable.HasStrings
+            && TypeStringTable.TypeMapping.TryGetValue(_nameHash, out string? resolvedName))
         {
             _name = resolvedName;
         }

@@ -33,12 +33,12 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
         {
             _nameHash = reader.ReadUInt32();
 
-            if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
+            if (ProfilesLibrary.HasStrippedTypeNames && !TypeStringTable.HasStrings)
             {
-                if (!Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? fieldMap))
+                if (!TypeStringTable.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? fieldMap))
                 {
                     fieldMap = [];
-                    Strings.FieldMapping.Add(typeHash, fieldMap);
+                    TypeStringTable.FieldMapping.Add(typeHash, fieldMap);
                 }
 
                 fieldMap.TryAdd(_nameHash, string.Empty);
@@ -51,10 +51,10 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
 
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
-            if (!Strings.FieldNames.TryGetValue(typeName, out HashSet<string>? names))
+            if (!TypeStringTable.FieldNames.TryGetValue(typeName, out HashSet<string>? names))
             {
                 names = new HashSet<string>(StringComparer.Ordinal);
-                Strings.FieldNames.Add(typeName, names);
+                TypeStringTable.FieldNames.Add(typeName, names);
             }
 
             names.Add(_name);
@@ -72,8 +72,8 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
             return;
         }
 
-        if (Strings.HasStrings
-            && Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
+        if (TypeStringTable.HasStrings
+            && TypeStringTable.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
             && dict.TryGetValue(_nameHash, out string? resolvedName))
         {
             Debug.Assert(!string.IsNullOrEmpty(resolvedName));
@@ -155,8 +155,8 @@ internal sealed class FieldInfo : IComparable<FieldInfo>
     public void UpdateName(uint typeHash)
     {
         if (ProfilesLibrary.HasStrippedTypeNames
-            && Strings.HasStrings
-            && Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
+            && TypeStringTable.HasStrings
+            && TypeStringTable.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
             && dict.TryGetValue(_nameHash, out string? resolvedName))
         {
             Debug.Assert(!string.IsNullOrEmpty(resolvedName));

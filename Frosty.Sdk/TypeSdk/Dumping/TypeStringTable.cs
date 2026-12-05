@@ -1,6 +1,6 @@
 namespace Frosty.Sdk.TypeSdk.Dumping;
 
-internal static class Strings
+internal static class TypeStringTable
 {
     public static bool HasStrings { get; set; }
 

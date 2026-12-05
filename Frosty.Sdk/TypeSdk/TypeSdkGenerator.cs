@@ -58,7 +58,7 @@ public static class TypeSdkGenerator
             stringsDir,
             string.Create(CultureInfo.InvariantCulture, $"{ProfilesLibrary.InternalName}_fields.json"));
 
-        Strings.Reset();
+        TypeStringTable.Reset();
 
         try
         {
@@ -77,7 +77,7 @@ public static class TypeSdkGenerator
                 // Create our type mapping
                 foreach (string name in typeNames)
                 {
-                    Strings.TypeMapping[HashTypeName(name)] = name;
+                    TypeStringTable.TypeMapping[HashTypeName(name)] = name;
                 }
 
                 Dictionary<string, HashSet<string>>? fieldNames =
@@ -97,10 +97,10 @@ public static class TypeSdkGenerator
                         dict.TryAdd(HashTypeName(name), name);
                     }
 
-                    Strings.FieldMapping[HashTypeName(typeKey)] = dict;
+                    TypeStringTable.FieldMapping[HashTypeName(typeKey)] = dict;
                 }
 
-                Strings.HasStrings = true;
+                TypeStringTable.HasStrings = true;
             }
 
             reader.Position = typeInfoOffset;
@@ -115,14 +115,14 @@ public static class TypeSdkGenerator
 
             Directory.CreateDirectory(stringsDir);
 
-            if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
+            if (ProfilesLibrary.HasStrippedTypeNames && !TypeStringTable.HasStrings)
             {
                 ResolveStrippedNames(stringsDir, typeNamesPath, fieldNamesPath);
             }
             else if (!ProfilesLibrary.HasStrippedTypeNames)
             {
-                File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames), Encoding.UTF8);
-                File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames), Encoding.UTF8);
+                File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(TypeStringTable.TypeNames), Encoding.UTF8);
+                File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(TypeStringTable.FieldNames), Encoding.UTF8);
             }
         }
         catch
@@ -134,7 +134,7 @@ public static class TypeSdkGenerator
         }
         finally
         {
-            Strings.Reset();
+            TypeStringTable.Reset();
         }
 
         if (TypeInfo.TypeInfoMapping.Count > 0)
@@ -378,7 +378,7 @@ public static class TypeSdkGenerator
                 uint hash = HashTypeName(name);
                 
                 // Continue of type is not used
-                if (!Strings.TypeMapping.TryGetValue(hash, out string? currentName))
+                if (!TypeStringTable.TypeMapping.TryGetValue(hash, out string? currentName))
                 {
                     continue;
                 }
@@ -386,7 +386,7 @@ public static class TypeSdkGenerator
                 // Add type to our mapping if we haven't resolved it already
                 if (string.IsNullOrEmpty(currentName))
                 {
-                    Strings.TypeMapping[hash] = name;
+                    TypeStringTable.TypeMapping[hash] = name;
                 }
                 else if (!currentName.Equals(name, StringComparison.OrdinalIgnoreCase))
                 {
@@ -416,7 +416,7 @@ public static class TypeSdkGenerator
                 uint typeHash = HashTypeName(typeKey);
                 
                 // Only continue if type is used
-                if (!Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict))
+                if (!TypeStringTable.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict))
                 {
                     continue;
                 }
@@ -448,10 +448,10 @@ public static class TypeSdkGenerator
             }
         }
 
-        Strings.HasStrings = true;
+        TypeStringTable.HasStrings = true;
 
         List<uint> toRemove = [];
-        foreach ((uint key, string value) in Strings.TypeMapping)
+        foreach ((uint key, string value) in TypeStringTable.TypeMapping)
         {
             if (string.IsNullOrEmpty(value))
             {
@@ -459,20 +459,20 @@ public static class TypeSdkGenerator
             }
         }
 
-        FrostyLogger.Logger.LogInformation("Resolved {Count} type names", Strings.TypeMapping.Count - toRemove.Count);
+        FrostyLogger.Logger.LogInformation("Resolved {Count} type names", TypeStringTable.TypeMapping.Count - toRemove.Count);
         FrostyLogger.Logger.LogInformation("{Count} unresolved type names remain", toRemove.Count);
 
         foreach (uint key in toRemove)
         {
             // Remove entry from dict
-            Strings.TypeMapping.Remove(key);
-            Strings.FieldMapping.Remove(key);
+            TypeStringTable.TypeMapping.Remove(key);
+            TypeStringTable.FieldMapping.Remove(key);
         }
 
         int totalFieldNames = 0;
         int unresolvedFieldNames = 0;
 
-        foreach (Dictionary<uint, string> mapping in Strings.FieldMapping.Values)
+        foreach (Dictionary<uint, string> mapping in TypeStringTable.FieldMapping.Values)
         {
             toRemove.Clear();
 
@@ -498,15 +498,15 @@ public static class TypeSdkGenerator
             totalFieldNames - unresolvedFieldNames);
         FrostyLogger.Logger.LogInformation("{Count} unresolved field names remain", unresolvedFieldNames);
 
-        Strings.TypeNames.UnionWith(Strings.TypeMapping.Values);
-        foreach ((uint typeHash, Dictionary<uint, string> fields) in Strings.FieldMapping)
+        TypeStringTable.TypeNames.UnionWith(TypeStringTable.TypeMapping.Values);
+        foreach ((uint typeHash, Dictionary<uint, string> fields) in TypeStringTable.FieldMapping)
         {
-            Strings.FieldNames[Strings.TypeMapping[typeHash]] = [with(StringComparer.Ordinal), .. fields.Values];
+            TypeStringTable.FieldNames[TypeStringTable.TypeMapping[typeHash]] = [with(StringComparer.Ordinal), .. fields.Values];
         }
 
         // Save file and reload TypeInfo
-        File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames), Encoding.UTF8);
-        File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames), Encoding.UTF8);
+        File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(TypeStringTable.TypeNames), Encoding.UTF8);
+        File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(TypeStringTable.FieldNames), Encoding.UTF8);
 
         // Update the TypeInfo with now hopefully more type names
         foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping!.Values)
