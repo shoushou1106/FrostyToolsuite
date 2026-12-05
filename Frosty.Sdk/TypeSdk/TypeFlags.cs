@@ -178,7 +178,7 @@ public readonly struct TypeFlags(ushort flags) : IEquatable<TypeFlags>
 
     private static int GetCategoryMask(FrostbiteVersion version)
     {
-        return version >= "2016" ? (version >= "2018" ? 0x0F : 0x07) : 0x03;
+        return version >= "2016" ? version >= "2018" ? 0x0F : 0x07 : 0x03;
     }
 
     private static int GetTypeShift(FrostbiteVersion version)

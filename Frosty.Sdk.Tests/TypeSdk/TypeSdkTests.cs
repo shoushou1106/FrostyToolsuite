@@ -1,36 +1,13 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Runtime.CompilerServices;
 
 using Frosty.Sdk.Attributes;
-using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
-using Frosty.Sdk.Profiles;
 using Frosty.Sdk.TypeSdk;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Emit;
 
 namespace Frosty.Sdk.Tests.TypeSdk;
 
 internal sealed class TypeSdkTests
 {
-    [EbxTypeMeta(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)]
-    [DisplayName("SampleElement")]
-    [Guid("11111111-2222-3333-4444-555555555555")]
-    [NameHash(0x11223344u)]
-    [Signature(0xAABBCCDDu)]
-    [ArrayName("SampleElement-Array")]
-    [ArrayGuid("66666666-7777-8888-9999-AAAAAAAAAAAA")]
-    [ArrayHash(0x55667788u)]
-    [ArraySignature(0x12345678u)]
-    private sealed class SampleArrayElement;
-
-    private class SampleBase;
-
-    private sealed class SampleDerived : SampleBase;
-
-    private sealed record SampleRawTypeInfoAsset(string TypeName, uint TypeNameHash);
-    
     [Test]
     public void MemberInfoExtensions_ReadDirectAndArrayAttributes()
     {
@@ -82,8 +59,10 @@ internal sealed class TypeSdkTests
             Assert.That(derivedType.IsSubclassOf(baseType), Is.True);
             Assert.That(baseType.IsSubclassOf(baseType), Is.False);
             Assert.That(derivedType.IsSubclassOf(directAsset), Is.False);
-            Assert.That(baseType.Flags, Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Class, TypeFlags.CategoryEnum.Class)));
-            Assert.That(metaType.Flags, Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)));
+            Assert.That(baseType.Flags,
+                Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Class, TypeFlags.CategoryEnum.Class)));
+            Assert.That(metaType.Flags,
+                Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)));
             Assert.That(arrayType.Flags, Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Array)));
 
             Assert.That(directAsset.Name, Is.EqualTo("TypeSdkTests_DirectTypeInfoAsset"));
@@ -110,4 +89,21 @@ internal sealed class TypeSdkTests
             Assert.That(TypeLibrary.IsSameOrSubclassOf("TypeSdkTests_MissingType", registeredName), Is.False);
         }
     }
+
+    [EbxTypeMeta(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)]
+    [DisplayName("SampleElement")]
+    [Guid("11111111-2222-3333-4444-555555555555")]
+    [NameHash(0x11223344u)]
+    [Signature(0xAABBCCDDu)]
+    [ArrayName("SampleElement-Array")]
+    [ArrayGuid("66666666-7777-8888-9999-AAAAAAAAAAAA")]
+    [ArrayHash(0x55667788u)]
+    [ArraySignature(0x12345678u)]
+    private sealed class SampleArrayElement;
+
+    private class SampleBase;
+
+    private sealed class SampleDerived : SampleBase;
+
+    private sealed record SampleRawTypeInfoAsset(string TypeName, uint TypeNameHash);
 }
