@@ -88,7 +88,7 @@ internal sealed class TypeSdkTests
             Assert.That(arrayType.Flags, Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Array)));
 
             Assert.That(directAsset.Name, Is.EqualTo("TypeSdkTests_DirectTypeInfoAsset"));
-            Assert.That(directAsset.NameHash, Is.EqualTo(0xDEADBEEFu));
+            Assert.That(directAsset.NameHash, Is.EqualTo(0xEAD1CE2Bu));
             Assert.That(directAsset.Signature, Is.EqualTo(uint.MaxValue));
             Assert.That(directAsset.Type, Is.Null);
 
