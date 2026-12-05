@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 
 using Frosty.Sdk.TypeSdk;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
@@ -34,7 +35,7 @@ internal sealed class SdkSourceGeneratorTests
         string outDir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "GeneratedSdkDebug");
         if (Directory.Exists(outDir))
         {
-            Directory.Delete(outDir, recursive: true);
+            Directory.Delete(outDir, true);
         }
 
         int writtenFileCount = 0;
@@ -57,16 +58,20 @@ internal sealed class SdkSourceGeneratorTests
         }
 
         TestContext.Out.WriteLine(
-            string.Create(CultureInfo.InvariantCulture, $"Wrote {writtenFileCount} generated .g.cs files to: {outDir}"));
+            string.Create(CultureInfo.InvariantCulture,
+                $"Wrote {writtenFileCount} generated .g.cs files to: {outDir}"));
 
         foreach (Diagnostic diagnostic in generatorDiagnostics)
         {
-            TestContext.Out.WriteLine(CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
+            TestContext.Out.WriteLine(
+                CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
         }
 
-        foreach (Diagnostic diagnostic in result.Diagnostics.Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning))
+        foreach (Diagnostic diagnostic in result.Diagnostics.Where(diagnostic =>
+                     diagnostic.Severity >= DiagnosticSeverity.Warning))
         {
-            TestContext.Out.WriteLine(CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
+            TestContext.Out.WriteLine(
+                CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
         }
 
         using (Assert.EnterMultipleScope())
