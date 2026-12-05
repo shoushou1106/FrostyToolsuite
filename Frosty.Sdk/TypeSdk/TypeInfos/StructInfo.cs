@@ -1,23 +1,12 @@
-﻿using Frosty.Sdk.IO;
+using Frosty.Sdk.IO;
 using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class StructInfo : TypeInfo
+internal sealed class StructInfo(StructInfoData data) : TypeInfo(data)
 {
-    public StructInfo(StructInfoData data)
-        : base(data)
-    {
-    }
-
-    public void ReadDefaultValues(MemoryReader reader)
-    {
-        (m_data as StructInfoData)?.ReadDefaultValues(reader);
-    }
+    public void ReadDefaultValues(MemoryReader reader) => ((StructInfoData)_data).ReadDefaultValues(reader);
 
     public override string ReadDefaultValue(MemoryReader reader)
-    {
-        return (m_data as StructInfoData)?.ReadDefaultValue(reader) ?? string.Empty;
-    }
+        => ((StructInfoData)_data).ReadDefaultValue(reader);
 }
-

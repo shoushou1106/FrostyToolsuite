@@ -1,11 +1,11 @@
-﻿using Frosty.Sdk.TypeSdk;
+using Frosty.Sdk.TypeSdk;
 
 namespace Frosty.Sdk.Attributes;
 
 /// <summary>
 ///     Mandatory attribute for all Ebx based classes
 /// </summary>
-[AttributeUsage(FrostyAttributeTargets.Type)]
+[AttributeUsage(FrostyAttributeTargets.Type, Inherited = false)]
 public sealed class EbxTypeMetaAttribute : Attribute
 {
     public EbxTypeMetaAttribute(ushort flags, byte alignment, ushort size)

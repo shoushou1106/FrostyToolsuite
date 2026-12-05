@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Frosty.Sdk.IO;
 using Frosty.Sdk.TypeSdk.TypeInfoDatas;
@@ -6,44 +6,43 @@ using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class ArrayInfo : TypeInfo
+internal sealed class ArrayInfo(ArrayInfoData data) : TypeInfo(data)
 {
-    public static Dictionary<long, long>? Mapping;
+    public static Dictionary<long, long>? Mapping { get; set; }
 
-    public ArrayInfo(ArrayInfoData data)
-        : base(data)
-    {
-    }
+    public TypeInfo GetTypeInfo() => ((ArrayInfoData)_data).GetTypeInfo();
 
-    public TypeInfo GetTypeInfo() => (m_data as ArrayInfoData)!.GetTypeInfo();
-
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         if (Version < 3)
         {
-            long ptr = (m_data as ArrayInfoData)!.GetTypeInfoPtr();
+            long ptr = ((ArrayInfoData)_data).GetTypeInfoPtr();
             if (ptr != 0)
             {
-                Mapping!.Add(ptr, p_this);
+                Mapping!.TryAdd(ptr, _this);
             }
         }
+
         base.Read(reader);
     }
 
     public override string ReadDefaultValue(MemoryReader reader)
     {
-        long p = reader.ReadLong();
-        reader.Position = p - 4;
-        int count = reader.ReadInt();
-        if (count != 0)
+        long ptr = reader.ReadInt64();
+        if (ptr != 0)
         {
-            FrostyLogger.Logger.LogInformation("The default value for the array is not an empty array");
+            long origPos = reader.Position;
+            reader.Position = ptr - 4;
+            int count = reader.ReadInt32();
+            reader.Position = origPos;
+            if (count != 0)
+            {
+                FrostyLogger.Logger.LogInformation("The default value for the array is not an empty array");
+            }
         }
+
         return "new()";
     }
 
-    public new void CreateType(StringBuilder sb)
-    {
-        m_data.CreateType(sb);
-    }
+    public void CreateArrayAttributes(StringBuilder sb) => _data.CreateType(sb);
 }

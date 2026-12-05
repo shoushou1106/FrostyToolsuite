@@ -1,0 +1,10 @@
+<Project>
+  <!-- See https://aka.ms/dotnet/msbuild/customize for more details on customizing your build -->
+
+  <!-- Microsoft.CodeAnalysis.CSharp brings Microsoft.CodeAnalysis.Analyzers which cause not needed false warnings -->
+  <Target Name="RemoveRoslynAuthoringAnalyzers" AfterTargets="ResolveLockFileAnalyzers">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.CodeAnalysis.Analyzers'"/>
+    </ItemGroup>
+  </Target>
+</Project>

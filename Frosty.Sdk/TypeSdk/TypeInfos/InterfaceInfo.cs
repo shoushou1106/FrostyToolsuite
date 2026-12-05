@@ -1,9 +1,5 @@
+using Frosty.Sdk.TypeSdk.TypeInfoDatas;
+
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class InterfaceInfo : TypeInfo
-{
-    public InterfaceInfo(TypeInfoData data)
-        : base(data)
-    {
-    }
-}
+internal sealed class InterfaceInfo(InterfaceInfoData data) : TypeInfo(data);

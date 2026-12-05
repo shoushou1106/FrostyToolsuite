@@ -14,8 +14,6 @@ namespace Frosty.Sdk.IO.RiffEbx;
 
 public sealed class EbxReader : BaseEbxReader
 {
-    private const string CollectionName = "ObservableCollection`1";
-
     private readonly Dictionary<uint, EbxExtra> _boxedValues = [];
     private readonly EbxTypeResolver _typeResolver;
     private EbxFixup _fixup;
@@ -103,7 +101,7 @@ public sealed class EbxReader : BaseEbxReader
             Debug.Assert(_accessor.Position - _payloadOffset == _fixup.InstanceOffsets[i]);
 
             IEbxInstance? obj = _instances[i];
-            obj?.SetInstanceGuid(new AssetClassGuid(instanceGuid, i));
+            obj?.InstanceGuid = new AssetClassGuid(instanceGuid, i);
             ReadType(typeDescriptor, obj, _accessor.Position);
         }
     }
@@ -471,16 +469,24 @@ public sealed class EbxReader : BaseEbxReader
             return new BoxedValueRef();
         }
 
+        if (typeRef.Type is not { } boxedType)
+        {
+            throw new InvalidDataException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Cannot read boxed value of runtime-unresolved type '{typeRef.Name}'."));
+        }
+
         _accessor.StepIn(_accessor.Position + offset - 8);
 
         object? value = null;
         EbxExtra b = _boxedValues[(uint)(_accessor.Position - _payloadOffset)];
 
-        if (typeRef.Type!.Name == CollectionName)
+        if (boxedType.IsConstructedGenericType && boxedType.GetGenericTypeDefinition() == typeof(ObservableCollection<>))
         {
-            IList list = (IList)Activator.CreateInstance(typeRef.Type)!;
+            IList list = (IList)Activator.CreateInstance(boxedType)!;
             value = list;
-            Type elementType = typeRef.Type.GenericTypeArguments[0];
+            Type elementType = boxedType.GenericTypeArguments[0];
             ReadBoxedArray(b.Flags.GetTypeEnum(), b.TypeDescriptorRef, obj =>
             {
                 if (TryWrapValue(elementType, ref obj))
@@ -495,14 +501,14 @@ public sealed class EbxReader : BaseEbxReader
             {
                 ReadBoxedField(b.Flags.GetTypeEnum(), b.TypeDescriptorRef, obj =>
                 {
-                    value = Enum.Parse(typeRef.Type, obj!.ToString()!);
+                    value = Enum.Parse(boxedType, obj!.ToString()!);
                 });
             }
             else
             {
                 ReadBoxedField(b.Flags.GetTypeEnum(), b.TypeDescriptorRef, obj =>
                 {
-                    if (TryWrapValue(typeRef.Type, ref obj))
+                    if (TryWrapValue(boxedType, ref obj))
                     {
                         value = obj;
                     }

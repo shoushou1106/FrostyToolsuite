@@ -11,8 +11,6 @@ using Frosty.Sdk.Utils;
 
 using static Frosty.Sdk.TypeSdk.TypeFlags;
 
-using TypeInfo = Frosty.Sdk.TypeSdk.TypeInfo;
-
 namespace Frosty.Sdk.IO.LegacyEbx;
 
 public sealed class EbxWriter : BaseEbxWriter
@@ -490,7 +488,7 @@ public sealed class EbxWriter : BaseEbxWriter
 
             foreach (IEbxInstance instance in _sortedInstances)
             {
-                AssetClassGuid guid = instance.GetInstanceGuid();
+                AssetClassGuid guid = instance.InstanceGuid;
 
                 type = instance.GetType();
                 typeDescriptorRef = FindExistingType(type);
@@ -648,7 +646,7 @@ public sealed class EbxWriter : BaseEbxWriter
         {
             case TypeEnum.TypeRef:
                 {
-                    writer.WriteUInt32(AddString(TypeInfo.Version > 4
+                    writer.WriteUInt32(AddString(TypeSdk.TypeInfo.Version > 4
                         ? ((TypeRef)((IPrimitive)ebxObj).ToActualType()).Guid.ToString().ToUpperInvariant()
                         : (TypeRef)((IPrimitive)ebxObj).ToActualType()));
                     break;

@@ -7,7 +7,6 @@ namespace Frosty.Sdk.Tests.Ebx;
 /// <summary>
 ///     Tests for the equality of the EBX value types and the instance lists of <see cref="EbxPartition" />.
 /// </summary>
-// .Equal? Equals! >> Should we call this the EA SPORTS yearly test?
 internal sealed class EbxValueTests
 {
     /// <summary>
@@ -63,14 +62,14 @@ internal sealed class EbxValueTests
         TestInstance second = new();
         EbxPartition partition = new(primary, second);
 
-        TestInstance added = new() { Guid = new AssetClassGuid(Guid.Empty, -1) };
+        TestInstance added = new() { InstanceGuid = new AssetClassGuid(Guid.Empty, -1) };
         partition.AddObject(added);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(partition.RootInstances, Is.EqualTo(new IEbxInstance[] { primary, second, added }));
-            Assert.That(added.GetInstanceGuid().InternalId, Is.EqualTo(2));
-            Assert.That(partition.GetObject(second.GetInstanceGuid().ExportedGuid), Is.SameAs(second));
+            Assert.That(added.InstanceGuid.InternalId, Is.EqualTo(2));
+            Assert.That(partition.GetObject(second.InstanceGuid.ExportedGuid), Is.SameAs(second));
             Assert.That(partition.GetObject(Guid.NewGuid()), Is.Null);
         }
     }
@@ -97,16 +96,6 @@ internal sealed class EbxValueTests
 
     private sealed class TestInstance : IEbxInstance
     {
-        public AssetClassGuid Guid { get; set; }
-
-        public AssetClassGuid GetInstanceGuid()
-        {
-            return Guid;
-        }
-
-        public void SetInstanceGuid(AssetClassGuid newGuid)
-        {
-            Guid = newGuid;
-        }
+        public AssetClassGuid InstanceGuid { get; set; }
     }
 }

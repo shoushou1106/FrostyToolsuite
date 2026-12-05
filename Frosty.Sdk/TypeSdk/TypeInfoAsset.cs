@@ -1,49 +1,54 @@
-using System;
 using Frosty.Sdk.Interfaces;
-using Frosty.Sdk.TypeSdk;
 using Frosty.Sdk.Utils;
 
-namespace Frosty.Sdk;
+namespace Frosty.Sdk.TypeSdk;
 
-public class TypeInfoAsset : IType
+/// <summary>
+///     Represents a type known only from an EBX <c>TypeInfoAsset</c>, with no generated CLR type.
+/// </summary>
+public sealed class TypeInfoAsset : IType
 {
     public string Name { get; }
     public uint NameHash { get; }
+
+    // CA1720: Identifiers should not contain type names
+#pragma warning disable CA1720
     public Guid Guid { get; }
+#pragma warning restore CA1720
+
     public uint Signature { get; }
-    public Type Type => throw new InvalidOperationException();
 
-    public TypeInfoAsset(Guid inGuid, object inAsset)
+    /// <inheritdoc />
+    /// I don't think these types ever get written in EBX -- 2024 by wannkunstbeikor
+    public Type? Type => null;
+
+    /// <inheritdoc />
+    public TypeFlags Flags => default;
+
+    public TypeInfoAsset(Guid typeGuid, object asset)
     {
-        Name = inAsset.GetProperty<string>("TypeName");
-        if (inAsset.TryGetProperty("TypeNameHash", out uint hash))
-        {
-            NameHash = hash;
-        }
-        else
-        {
-            NameHash = uint.MaxValue;
-        }
-        Guid = inGuid;
+        ArgumentNullException.ThrowIfNull(asset);
+
+        Name = asset.GetProperty<string>("TypeName");
+        NameHash = asset.TryGetProperty("TypeNameHash", out uint hash) ? hash : uint.MaxValue;
+        Guid = typeGuid;
         Signature = uint.MaxValue;
     }
 
-    public TypeInfoAsset(string inName, uint inNameHash, Guid inGuid)
+    public TypeInfoAsset(string name, uint nameHash, Guid typeGuid)
     {
-        Name = inName;
-        NameHash = inNameHash;
-        Guid = inGuid;
+        ArgumentNullException.ThrowIfNull(name);
+
+        Name = name;
+        NameHash = nameHash;
+        Guid = typeGuid;
         Signature = uint.MaxValue;
     }
 
+    /// <inheritdoc />
     public bool IsSubclassOf(IType type)
     {
-        throw new NotImplementedException();
-    }
-
-    public TypeFlags GetFlags()
-    {
-        // i dont think these types ever get written in ebx
-        return 0;
+        ArgumentNullException.ThrowIfNull(type);
+        return false;
     }
 }

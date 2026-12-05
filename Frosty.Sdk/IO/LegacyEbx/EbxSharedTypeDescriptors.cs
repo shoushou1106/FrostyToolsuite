@@ -1,4 +1,5 @@
 using Frosty.Sdk.Managers;
+using Frosty.Sdk.TypeSdk;
 using Frosty.Sdk.Utils;
 
 namespace Frosty.Sdk.IO.LegacyEbx;

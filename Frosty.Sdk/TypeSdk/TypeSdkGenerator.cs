@@ -1,9 +1,9 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
-using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,7 +12,6 @@ using Frosty.Sdk.IO;
 using Frosty.Sdk.Managers;
 using Frosty.Sdk.TypeSdk.Generation;
 using Frosty.Sdk.TypeSdk.TypeInfos;
-
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
@@ -20,9 +19,312 @@ using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk;
 
-public class TypeSdkBuilder
+/// <summary>
+///     Extracts Frostbite type information from a running game process and compiles it into an SDK assembly.
+/// </summary>
+public static class TypeSdkGenerator
 {
-    private long FindTypeInfoOffset(MemoryReader reader)
+    // TODO: Remove this once all games have their correct pattern
+    private static readonly string[] FallbackPatterns =
+    [
+        "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ?? C3",
+        "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ??",
+        "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ?? 48 ?? ?? C3",
+        "48 8b 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? E9",
+        "48 39 1D ?? ?? ?? ?? ?? ?? 48 8b 43 10" // New games
+    ];
+
+    public static bool DumpTypes(Process process)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+
+        using MemoryReader reader = new(process);
+        long typeInfoOffset = FindTypeInfoOffset(reader);
+        if (typeInfoOffset <= 0)
+        {
+            FrostyLogger.Logger.LogError("Offset for TypeInfo not found. Try using a different TypeInfoSignature.");
+            return false;
+        }
+
+        FrostyLogger.Logger.LogInformation("Dumping types at offset {Offset:X8}", typeInfoOffset);
+
+        string stringsDir = Path.Combine(AppContext.BaseDirectory, "Sdk", "Strings");
+        string typeNamesPath = Path.Combine(
+            stringsDir,
+            string.Create(CultureInfo.InvariantCulture, $"{ProfilesLibrary.InternalName}_types.json"));
+        string fieldNamesPath = Path.Combine(
+            stringsDir,
+            string.Create(CultureInfo.InvariantCulture, $"{ProfilesLibrary.InternalName}_fields.json"));
+
+        Strings.Reset();
+
+        try
+        {
+            if (ProfilesLibrary.HasStrippedTypeNames
+                && File.Exists(typeNamesPath)
+                && File.Exists(fieldNamesPath))
+            {
+                // Load previously created string file
+                HashSet<string>? typeNames = JsonSerializer.Deserialize<HashSet<string>>(
+                    File.ReadAllText(typeNamesPath, Encoding.UTF8));
+                if (typeNames is null)
+                {
+                    return false;
+                }
+
+                // Create our type mapping
+                foreach (string name in typeNames)
+                {
+                    Strings.TypeMapping[HashTypeName(name)] = name;
+                }
+
+                Dictionary<string, HashSet<string>>? fieldNames =
+                    JsonSerializer.Deserialize<Dictionary<string, HashSet<string>>>(
+                        File.ReadAllText(fieldNamesPath, Encoding.UTF8));
+                if (fieldNames is null)
+                {
+                    return false;
+                }
+
+                // Create our field mapping
+                foreach ((string typeKey, HashSet<string> fields) in fieldNames)
+                {
+                    Dictionary<uint, string> dict = [];
+                    foreach (string name in fields)
+                    {
+                        dict.TryAdd(HashTypeName(name), name);
+                    }
+
+                    Strings.FieldMapping[HashTypeName(typeKey)] = dict;
+                }
+
+                Strings.HasStrings = true;
+            }
+
+            reader.Position = typeInfoOffset;
+            TypeInfo.TypeInfoMapping = [];
+            ArrayInfo.Mapping = [];
+
+            TypeInfo? typeInfo = TypeInfo.ReadTypeInfo(reader);
+            do
+            {
+                typeInfo = typeInfo.GetNextTypeInfo(reader);
+            } while (typeInfo is not null);
+
+            Directory.CreateDirectory(stringsDir);
+
+            if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
+            {
+                ResolveStrippedNames(stringsDir, typeNamesPath, fieldNamesPath);
+            }
+            else if (!ProfilesLibrary.HasStrippedTypeNames)
+            {
+                File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames), Encoding.UTF8);
+                File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames), Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            TypeInfo.TypeInfoMapping = null;
+            ArrayInfo.Mapping = null;
+            TypeInfoData.ResetStructLookupCache();
+            throw;
+        }
+        finally
+        {
+            Strings.Reset();
+        }
+
+        if (TypeInfo.TypeInfoMapping.Count > 0)
+        {
+            foreach (TypeInfo type in TypeInfo.TypeInfoMapping.Values)
+            {
+                if (type is ClassInfo classInfo)
+                {
+                    classInfo.ReadDefaultValues(reader);
+                }
+                else if (type is StructInfo structInfo)
+                {
+                    structInfo.ReadDefaultValues(reader);
+                }
+            }
+
+            FrostyLogger.Logger.LogInformation("Found {Count} types in game's memory", TypeInfo.TypeInfoMapping.Count);
+            return true;
+        }
+
+        TypeInfo.TypeInfoMapping = null;
+        ArrayInfo.Mapping = null;
+        TypeInfoData.ResetStructLookupCache();
+        FrostyLogger.Logger.LogError("No types found in game's memory. The pattern might be wrong.");
+        return false;
+    }
+
+    public static bool CreateSdk(string filePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(filePath);
+
+        FrostyLogger.Logger.LogInformation("Creating SDK");
+
+        if (TypeInfo.TypeInfoMapping is null)
+        {
+            FrostyLogger.Logger.LogError("No dumped types. Run {Method} before creating the SDK.", nameof(DumpTypes));
+            return false;
+        }
+
+        string source;
+        try
+        {
+            StringBuilder sb = new();
+            sb.AppendLine("#nullable enable");
+            sb.AppendLine("using Frosty.Sdk.Attributes;");
+            sb.AppendLine();
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[assembly: SdkVersion({FileSystemManager.Head})]");
+            sb.AppendLine();
+
+            foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping.Values)
+            {
+                switch (typeInfo)
+                {
+                    case ClassInfo:
+                    case StructInfo:
+                    case EnumInfo:
+                    case InterfaceInfo:
+                    case DelegateInfo:
+                    case FunctionInfo:
+                    case PrimitiveInfo:
+                        typeInfo.CreateType(sb);
+                        break;
+                }
+            }
+
+            source = sb.ToString();
+        }
+        finally
+        {
+            TypeInfo.TypeInfoMapping = null;
+            ArrayInfo.Mapping = null;
+            TypeInfoData.ResetStructLookupCache();
+        }
+
+        using MemoryStream stream = new();
+        EmitResult result = CompileSdk(
+            source,
+            stream,
+            out Compilation outputCompilation,
+            out ImmutableArray<Diagnostic> generatorDiagnostics);
+
+        if (!result.Success)
+        {
+            string baseDir = AppContext.BaseDirectory;
+            File.WriteAllLines(
+                Path.Combine(baseDir, "Errors.txt"),
+                result.Diagnostics.Select(static d =>
+                    CSharpDiagnosticFormatter.Instance.Format(d, CultureInfo.InvariantCulture)),
+                Encoding.UTF8);
+            File.WriteAllLines(
+                Path.Combine(baseDir, "Errors_gen.txt"),
+                generatorDiagnostics.Select(static d =>
+                    CSharpDiagnosticFormatter.Instance.Format(d, CultureInfo.InvariantCulture)),
+                Encoding.UTF8);
+            FrostyLogger.Logger.LogError("Unable to compile SDK. Check Errors.txt for details.");
+
+            // Write types
+            foreach (SyntaxTree tree in outputCompilation.SyntaxTrees)
+            {
+                if (string.IsNullOrEmpty(tree.FilePath))
+                {
+                    File.WriteAllText(
+                        Path.Combine(baseDir, "DumpedTypes.cs"),
+                        tree.GetText().ToString(),
+                        Encoding.UTF8);
+#if DEBUG
+                    continue;
+#else
+                    break;
+#endif
+                }
+
+                string generatedPath = Path.Combine(baseDir, tree.FilePath);
+                string? generatedDir = Path.GetDirectoryName(generatedPath);
+                if (!string.IsNullOrEmpty(generatedDir))
+                {
+                    Directory.CreateDirectory(generatedDir);
+                }
+
+                File.WriteAllText(generatedPath, tree.GetText().ToString(), Encoding.UTF8);
+            }
+
+            return false;
+        }
+
+        string? directory = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        using (FileStream fileStream = File.Create(filePath))
+        {
+            fileStream.Write(stream.GetBuffer().AsSpan(0, (int)stream.Length));
+        }
+
+        FrostyLogger.Logger.LogInformation("SDK compile successful.");
+        return true;
+    }
+
+    internal static EmitResult CompileSdk(
+        string source,
+        Stream peStream,
+        out Compilation outputCompilation,
+        out ImmutableArray<Diagnostic> generatorDiagnostics)
+    {
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, encoding: Encoding.UTF8);
+        IEnumerable<MetadataReference> references = GetMetadataReferences();
+
+#if DEBUG
+        const OptimizationLevel level = OptimizationLevel.Debug;
+#else
+        const OptimizationLevel level = OptimizationLevel.Release;
+#endif
+
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "EbxTypes",
+            [syntaxTree],
+            references,
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                allowUnsafe: false,
+                optimizationLevel: level,
+                nullableContextOptions: NullableContextOptions.Enable));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new SdkSourceGenerator());
+        driver.RunGeneratorsAndUpdateCompilation(
+            compilation,
+            out outputCompilation,
+            out generatorDiagnostics);
+
+        return outputCompilation.Emit(peStream);
+    }
+
+    /// <summary>
+    ///     Computes the 32-bit truncated SHA-256 hash used for stripped Frostbite type and field names.
+    /// </summary>
+    /// <remarks><b>Encoding:</b> ASCII (lowercased with <see cref="CultureInfo.InvariantCulture" /> plus seed).</remarks>
+    public static uint HashTypeName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        Span<byte> hash = stackalloc byte[32];
+        // CA1308: Normalize strings to uppercase
+#pragma warning disable CA1308
+        byte[] bytes = Encoding.ASCII.GetBytes(string.Concat(name.ToLowerInvariant(), ProfilesLibrary.TypeHashSeed));
+#pragma warning restore CA1308
+        SHA256.HashData(bytes, hash);
+        return BinaryPrimitives.ReadUInt32BigEndian(hash[28..]);
+    }
+
+    private static long FindTypeInfoOffset(MemoryReader reader)
     {
         nint offset = nint.Zero;
 
@@ -32,21 +334,15 @@ public class TypeSdkBuilder
         }
         else
         {
-            // TODO: remove this once all games have their correct pattern
-            string[] patterns =
-            {
-                "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ?? C3",
-                "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ??",
-                "48 8b 05 ?? ?? ?? ?? 48 89 41 08 48 89 0d ?? ?? ?? ?? 48 ?? ?? C3",
-                "48 8b 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 48 8d 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? E9",
-                "48 39 1D ?? ?? ?? ?? ?? ?? 48 8b 43 10", // new games
-            };
-            foreach (string sig in patterns)
+            // TODO: Remove this once all games have their correct pattern
+            foreach (string sig in FallbackPatterns)
             {
                 offset = reader.ScanPattern(sig);
                 if (offset != nint.Zero)
                 {
-                    FrostyLogger.Logger.LogInformation($"The TypeInfoSig is missing, found offset for \"{sig}\"");
+                    FrostyLogger.Logger.LogInformation(
+                        "The TypeInfoSignature is missing, found offset for \"{Signature}\"",
+                        sig);
                     break;
                 }
             }
@@ -58,417 +354,192 @@ public class TypeSdkBuilder
         }
 
         reader.Position = offset + 3;
-        int newValue = reader.ReadInt(false);
+        int newValue = reader.ReadInt32(false);
         reader.Position = offset + 3 + newValue + 4;
-        return reader.ReadLong(false);
+        return reader.ReadInt64(false);
     }
 
-    public bool DumpTypes(Process process)
+    private static void ResolveStrippedNames(string stringsDir, string typeNamesPath, string fieldNamesPath)
     {
-        using MemoryReader reader = new(process);
-        long typeInfoOffset = FindTypeInfoOffset(reader);
-        if (typeInfoOffset == -1)
+        // Try to resolve type hashes from other games.
+        foreach (string file in Directory.EnumerateFiles(stringsDir, "*_types.json"))
         {
-            FrostyLogger.Logger.LogError("Offset for TypeInfo not found. Try using a different TypeInfoSignature.");
-            return false;
-        }
-
-        FrostyLogger.Logger.LogInformation($"Dumping types at offset {typeInfoOffset:X8}");
-
-        string stringsDir = Path.Combine(AppContext.BaseDirectory, "Sdk", "Strings");
-        string typeNamesPath = Path.Combine(stringsDir, $"{ProfilesLibrary.InternalName}_types.json");
-        string fieldNamesPath = Path.Combine(stringsDir, $"{ProfilesLibrary.InternalName}_fields.json");
-        Strings.TypeNames = new HashSet<string>();
-        Strings.FieldNames = new Dictionary<string, HashSet<string>>();
-
-        if (ProfilesLibrary.HasStrippedTypeNames)
-        {
-            Strings.TypeMapping = new Dictionary<uint, string>();
-            Strings.FieldMapping = new Dictionary<uint, Dictionary<uint, string>>();
-            Strings.TypeHashes = new HashSet<uint>();
-            Strings.FieldHashes = new Dictionary<uint, HashSet<uint>>();
-
-            if (File.Exists(typeNamesPath))
+            HashSet<string>? types = JsonSerializer.Deserialize<HashSet<string>>(
+                File.ReadAllText(file, Encoding.UTF8));
+            if (types is null)
             {
-                // load previously created string file
-                HashSet<string>? typeNames = JsonSerializer.Deserialize<HashSet<string>>(File.ReadAllText(typeNamesPath));
-                if (typeNames is null)
-                {
-                    return false;
-                }
-
-                // create our type mapping
-                foreach (string name in typeNames)
-                {
-                    Strings.TypeMapping.Add(HashTypeName(name), name);
-                }
-
-                Dictionary<string, HashSet<string>>? fieldNames =
-                    JsonSerializer.Deserialize<Dictionary<string, HashSet<string>>>(File.ReadAllText(fieldNamesPath));
-                if (fieldNames is null)
-                {
-                    return false;
-                }
-
-                // create our field mapping
-                foreach (KeyValuePair<string, HashSet<string>> kv in fieldNames)
-                {
-                    Dictionary<uint, string> dict = new();
-                    foreach (string name in kv.Value)
-                    {
-                        dict.Add(HashTypeName(name), name);
-                    }
-
-                    Strings.FieldMapping.Add(HashTypeName(kv.Key), dict);
-                }
-
-                Strings.HasStrings = true;
+                continue;
             }
-        }
 
-        reader.Position = typeInfoOffset;
-        TypeInfo.TypeInfoMapping = new Dictionary<long, TypeInfo>();
-        ArrayInfo.Mapping = new Dictionary<long, long>();
-
-        TypeInfo? ti = TypeInfo.ReadTypeInfo(reader);
-
-        do
-        {
-            ti = ti.GetNextTypeInfo(reader);
-        } while (ti is not null);
-
-        Directory.CreateDirectory(stringsDir);
-
-        if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
-        {
-            // try to resolve type hashes from other games
-            foreach (string file in Directory.EnumerateFiles(stringsDir, "*_types.json"))
+            foreach (string name in types)
             {
-                HashSet<string>? types = JsonSerializer.Deserialize<HashSet<string>>(File.ReadAllText(file));
-                if (types is null)
+                uint hash = HashTypeName(name);
+                
+                // Continue of type is not used
+                if (!Strings.TypeMapping.TryGetValue(hash, out string? currentName))
                 {
                     continue;
                 }
 
-                foreach (string name in types)
+                // Add type to our mapping if we haven't resolved it already
+                if (string.IsNullOrEmpty(currentName))
                 {
-                    uint hash = HashTypeName(name);
-
-                    // continue if type is not used
-                    if (!Strings.TypeHashes.Contains(hash))
-                    {
-                        continue;
-                    }
-
-                    // add type to our mapping if we haven't resolved it already
-                    if (!Strings.TypeMapping.TryGetValue(hash, out string? currentName) || string.IsNullOrEmpty(currentName))
-                    {
-                        Strings.TypeMapping[hash] = name;
-                    }
-                    else
-                    {
-                        // a type with this hash was already added, check if its the same (ignore case)
-                        if (!currentName.Equals(name, StringComparison.OrdinalIgnoreCase))
-                        {
-                            FrostyLogger.Logger.LogInformation($"Duplicate type hash {hash:X8}. Using \"{currentName}\" instead of \"{name}\".");
-                        }
-                    }
+                    Strings.TypeMapping[hash] = name;
+                }
+                else if (!currentName.Equals(name, StringComparison.OrdinalIgnoreCase))
+                {
+                    // A type with this hash was already added, check if its the same (ignore case)
+                    FrostyLogger.Logger.LogInformation(
+                        "Duplicate type hash {Hash:X8}. Using \"{CurrentName}\" instead of \"{CandidateName}\".",
+                        hash,
+                        currentName,
+                        name);
                 }
             }
+        }
 
-            // try to resolve field hashes from other games
-            foreach (string file in Directory.EnumerateFiles(stringsDir, "*_fields.json"))
+        // Try to resolve field hashes from other games.
+        foreach (string file in Directory.EnumerateFiles(stringsDir, "*_fields.json"))
+        {
+            Dictionary<string, HashSet<string>>? mapping =
+                JsonSerializer.Deserialize<Dictionary<string, HashSet<string>>>(
+                    File.ReadAllText(file, Encoding.UTF8));
+            if (mapping is null)
             {
-                Dictionary<string, HashSet<string>>? mapping = JsonSerializer.Deserialize<Dictionary<string, HashSet<string>>>(File.ReadAllText(file));
-                if (mapping is null)
+                continue;
+            }
+
+            foreach ((string typeKey, HashSet<string> candidateFields) in mapping)
+            {
+                uint typeHash = HashTypeName(typeKey);
+                
+                // Only continue if type is used
+                if (!Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict))
                 {
                     continue;
                 }
 
-                foreach (KeyValuePair<string, HashSet<string>> type in mapping)
+                foreach (string field in candidateFields)
                 {
-                    uint typeHash = HashTypeName(type.Key);
-
-                    // only continue if type is used
-                    if (!Strings.FieldHashes.TryGetValue(typeHash, out HashSet<uint>? fields))
+                    uint fieldHash = HashTypeName(field);
+                    
+                    // If we havent already resolved this hash set it
+                    if (!dict.TryGetValue(fieldHash, out string? name))
                     {
                         continue;
                     }
 
-                    // same thing as before
-                    if (!Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict))
+                    if (string.IsNullOrEmpty(name))
                     {
-                        continue;
+                        dict[fieldHash] = field;
                     }
-
-                    foreach (string field in type.Value)
+                    else if (!name.Equals(field, StringComparison.OrdinalIgnoreCase))
                     {
-                        uint fieldHash = HashTypeName(field);
-
-                        // only continue if field is used
-                        if (!fields.Contains(fieldHash))
-                        {
-                            continue;
-                        }
-
-                        // if we havent already resolved this hash set it
-                        if (!dict.TryGetValue(fieldHash, out string? name) || string.IsNullOrEmpty(name))
-                        {
-                            dict[fieldHash] = field;
-                        }
-                        else
-                        {
-                            // a field with this hash was already added, check if its the same (ignore case)
-                            if (!name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                            {
-                                FrostyLogger.Logger.LogInformation($"Duplicate type hash {fieldHash:X8}. Using \"{name}\" instead of \"{field}\".");
-                            }
-                        }
+                        // A field with this hash was already added, check if its the same (ignore case)
+                        FrostyLogger.Logger.LogInformation(
+                            "Duplicate field hash {Hash:X8}. Using \"{CurrentName}\" instead of \"{CandidateName}\".",
+                            fieldHash,
+                            name,
+                            field);
                     }
                 }
             }
+        }
 
-            Strings.HasStrings = true;
+        Strings.HasStrings = true;
 
-            HashSet<uint> toRemove = new();
-            foreach (KeyValuePair<uint, string> kv in Strings.TypeMapping)
+        List<uint> toRemove = [];
+        foreach ((uint key, string value) in Strings.TypeMapping)
+        {
+            if (string.IsNullOrEmpty(value))
             {
-                if (string.IsNullOrEmpty(kv.Value))
+                toRemove.Add(key);
+            }
+        }
+
+        FrostyLogger.Logger.LogInformation("Resolved {Count} type names", Strings.TypeMapping.Count - toRemove.Count);
+        FrostyLogger.Logger.LogInformation("{Count} unresolved type names remain", toRemove.Count);
+
+        foreach (uint key in toRemove)
+        {
+            // Remove entry from dict
+            Strings.TypeMapping.Remove(key);
+            Strings.FieldMapping.Remove(key);
+        }
+
+        int totalFieldNames = 0;
+        int unresolvedFieldNames = 0;
+
+        foreach (Dictionary<uint, string> mapping in Strings.FieldMapping.Values)
+        {
+            toRemove.Clear();
+
+            foreach ((uint key, string value) in mapping)
+            {
+                totalFieldNames++;
+                if (string.IsNullOrEmpty(value))
                 {
-                    toRemove.Add(kv.Key);
+                    unresolvedFieldNames++;
+                    toRemove.Add(key);
                 }
             }
-
-            FrostyLogger.Logger.LogInformation($"Resolved {Strings.TypeMapping.Count - toRemove.Count} type names");
-            FrostyLogger.Logger.LogInformation($"{toRemove.Count} unresolved type names remain");
 
             foreach (uint key in toRemove)
             {
-                // remove entry from dict
-                Strings.TypeMapping.Remove(key);
-                Strings.FieldMapping.Remove(key);
-            }
-
-            int totalFieldNames = 0;
-            int unresolvedFieldNames = 0;
-
-            foreach (Dictionary<uint,string> mapping in Strings.FieldMapping.Values)
-            {
-                toRemove.Clear();
-
-                foreach (KeyValuePair<uint, string> kv in mapping)
-                {
-                    totalFieldNames++;
-                    if (string.IsNullOrEmpty(kv.Value))
-                    {
-                        unresolvedFieldNames++;
-                        toRemove.Add(kv.Key);
-                    }
-                }
-
-                foreach (uint key in toRemove)
-                {
-                    // remove entry from dict
-                    mapping.Remove(key);
-                }
-            }
-
-            FrostyLogger.Logger.LogInformation($"Resolved {totalFieldNames - unresolvedFieldNames} field names");
-            FrostyLogger.Logger.LogInformation($"{unresolvedFieldNames} unresolved field names remain");
-
-            Strings.TypeNames.UnionWith(Strings.TypeMapping.Values);
-            foreach (KeyValuePair<uint,Dictionary<uint,string>> pair in Strings.FieldMapping)
-            {
-                HashSet<string> fields = new();
-                foreach (string name in pair.Value.Values)
-                {
-                    fields.Add(name);
-                }
-                Strings.FieldNames.Add(Strings.TypeMapping[pair.Key], fields);
-            }
-
-            // save file and reload TypeInfo
-            File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames));
-            File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames));
-
-            // update the typeinfo with now hopefully more typenames
-
-            foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping.Values)
-            {
-                typeInfo.UpdateName();
+                // Remove entry from dict
+                mapping.Remove(key);
             }
         }
-        else
+
+        FrostyLogger.Logger.LogInformation(
+            "Resolved {Count} field names",
+            totalFieldNames - unresolvedFieldNames);
+        FrostyLogger.Logger.LogInformation("{Count} unresolved field names remain", unresolvedFieldNames);
+
+        Strings.TypeNames.UnionWith(Strings.TypeMapping.Values);
+        foreach ((uint typeHash, Dictionary<uint, string> fields) in Strings.FieldMapping)
         {
-            // write all names to a file so we can resolve most hashes for games that have names stripped
-            File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames));
-            File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames));
+            Strings.FieldNames[Strings.TypeMapping[typeHash]] = [with(StringComparer.Ordinal), .. fields.Values];
         }
 
-        Strings.Reset();
+        // Save file and reload TypeInfo
+        File.WriteAllText(typeNamesPath, JsonSerializer.Serialize(Strings.TypeNames), Encoding.UTF8);
+        File.WriteAllText(fieldNamesPath, JsonSerializer.Serialize(Strings.FieldNames), Encoding.UTF8);
 
-        if (TypeInfo.TypeInfoMapping?.Count > 0)
+        // Update the TypeInfo with now hopefully more typenames
+        foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping!.Values)
         {
-            foreach (TypeInfo type in TypeInfo.TypeInfoMapping.Values)
-            {
-                if (type is ClassInfo c)
-                {
-                    c.ReadDefaultValues(reader);
-                }
-                else if (type is StructInfo s)
-                {
-                    s.ReadDefaultValues(reader);
-                }
-            }
-
-            FrostyLogger.Logger.LogInformation($"Found {TypeInfo.TypeInfoMapping.Count} types in game's memory");
-            return true;
+            typeInfo.UpdateName();
         }
-
-        FrostyLogger.Logger.LogError("No types found in game's memory. The pattern might be wrong.");
-
-        return false;
     }
 
-    public bool CreateSdk(string filePath)
+    private static List<MetadataReference> GetMetadataReferences()
     {
-        FrostyLogger.Logger.LogInformation("Creating SDK");
-
-        if (TypeInfo.TypeInfoMapping is null)
-        {
-            FrostyLogger.Logger.LogError($"No dumped types. Run {nameof(DumpTypes)} before creating the SDK.");
-            return false;
-        }
-
-        StringBuilder sb = new();
-
-        sb.AppendLine("using System;");
-        sb.AppendLine("using System.Collections.ObjectModel;");
-        sb.AppendLine("using System.Reflection;");
-        sb.AppendLine("using Frosty.Sdk.Attributes;");
-        sb.AppendLine("using Frosty.Sdk.Interfaces;");
-        sb.AppendLine("using Frosty.Sdk.Managers;");
-        sb.AppendLine("using Frosty.Sdk;");
-        sb.AppendLine();
-        sb.AppendLine($"[assembly: SdkVersion({FileSystemManager.Head})]");
-        sb.AppendLine();
-
-        foreach (TypeInfo typeInfo in TypeInfo.TypeInfoMapping.Values)
-        {
-            switch (typeInfo)
-            {
-                case ClassInfo:
-                case StructInfo:
-                case EnumInfo:
-                case InterfaceInfo:
-                case DelegateInfo:
-                case FunctionInfo:
-                case PrimitiveInfo:
-                    typeInfo.CreateType(sb);
-                    break;
-            }
-        }
-
-        TypeInfo.TypeInfoMapping = null;
-        ArrayInfo.Mapping = null;
-
-        string source = sb.ToString();
-
-        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source);
-
-        IEnumerable<MetadataReference> references = GetMetadataReferences();
-
-#if EBX_TYPE_SDK_DEBUG
-        OptimizationLevel level = OptimizationLevel.Debug;
-#else
-        OptimizationLevel level = OptimizationLevel.Release;
-#endif
-
-        CSharpCompilation compilation = CSharpCompilation.Create("EbxTypes", new[] { syntaxTree }, references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: level));
-
-        List<AdditionalText> meta = new();
-
-        if (Directory.Exists("TypeSdkMeta"))
-        {
-            foreach (string additionalTextPath in Directory.EnumerateFiles("TypeSdkMeta"))
-            {
-                meta.Add(new CustomAdditionalText(additionalTextPath));
-            }
-        }
-
-        GeneratorDriver driver = CSharpGeneratorDriver
-            .Create(new EbxTypeSourceGenerator())
-            .AddAdditionalTexts(ImmutableArray.CreateRange(meta));
-
-        driver.RunGeneratorsAndUpdateCompilation(
-            compilation,
-            out Compilation outputCompilation,
-            out ImmutableArray<Diagnostic> diagnostics);
-
-        using (MemoryStream stream = new())
-        {
-            EmitResult result = outputCompilation.Emit(stream);
-            if (!result.Success)
-            {
-                File.WriteAllLines("Errors.txt", result.Diagnostics.Select(static d => d.ToString()));
-                File.WriteAllLines("Errors_gen.txt", diagnostics.Select(static d => d.ToString()));
-                FrostyLogger.Logger?.LogError($"Unable to compile SDK. Check Errors.txt for details.");
-
-                // write types
-                foreach (SyntaxTree tree in outputCompilation.SyntaxTrees)
-                {
-                    if (string.IsNullOrEmpty(tree.FilePath))
-                    {
-                        File.WriteAllText("DumpedTypes.cs", tree.GetText().ToString());
-#if EBX_TYPE_SDK_DEBUG
-                        continue;
-#else
-                        break;
-#endif
-                    }
-
-                    FileInfo fileInfo = new(tree.FilePath);
-                    Directory.CreateDirectory(fileInfo.DirectoryName!);
-                    File.WriteAllText(tree.FilePath, tree.GetText().ToString());
-                }
-
-                return false;
-            }
-            File.WriteAllBytes(filePath, stream.ToArray());
-            FrostyLogger.Logger.LogInformation("SDK compile successful.");
-        }
-
-        return true;
-    }
-
-    private IEnumerable<MetadataReference> GetMetadataReferences()
-    {
-        // use observable collection here, so System.ObjectModel gets loaded
-        ObservableCollection<MetadataReference> metadataReferenceList = new();
+        // Ensure System.ObjectModel (ObservableCollection<>) and System.Linq (SequenceEqual) are loaded.
+        _ = typeof(ObservableCollection<>).Assembly;
+        _ = typeof(Enumerable).Assembly;
 
         Assembly[] domainAssemblies = AppDomain.CurrentDomain.GetAssemblies();
+        List<MetadataReference> references = new(domainAssemblies.Length);
+        HashSet<string> seenLocations = new(StringComparer.OrdinalIgnoreCase);
 
+        // References are read from the file of each loaded assembly.
+        // Assemblies without a file are skipped, so single file publish does not works.
         foreach (Assembly assembly in domainAssemblies)
         {
-            unsafe
+            if (assembly.IsDynamic
+                || string.IsNullOrEmpty(assembly.Location)
+                || string.Equals(assembly.GetName().Name, "EbxTypes", StringComparison.Ordinal))
             {
-                assembly.TryGetRawMetadata(out byte* blob, out int length);
-                ModuleMetadata moduleMetadata = ModuleMetadata.CreateFromMetadata((IntPtr)blob, length);
-                AssemblyMetadata assemblyMetadata = AssemblyMetadata.Create(moduleMetadata);
-                PortableExecutableReference metadataReference = assemblyMetadata.GetReference();
-                metadataReferenceList.Add(metadataReference);
+                continue;
+            }
+
+            if (seenLocations.Add(assembly.Location))
+            {
+                references.Add(MetadataReference.CreateFromFile(assembly.Location));
             }
         }
 
-        return metadataReferenceList;
-    }
-
-    public static uint HashTypeName(string inName)
-    {
-        Span<byte> hash = stackalloc byte[32];
-        ReadOnlySpan<byte> str = Encoding.ASCII.GetBytes(inName.ToLower() + ProfilesLibrary.TypeHashSeed);
-        SHA256.HashData(str, hash);
-        return BinaryPrimitives.ReadUInt32BigEndian(hash[28..]);
+        return references;
     }
 }

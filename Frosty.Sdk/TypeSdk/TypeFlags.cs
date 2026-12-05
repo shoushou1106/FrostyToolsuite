@@ -1,7 +1,18 @@
-﻿namespace Frosty.Sdk.TypeSdk;
+using System.Diagnostics.CodeAnalysis;
 
-public struct TypeFlags
+using Frosty.Sdk.Profiles;
+
+namespace Frosty.Sdk.TypeSdk;
+
+/// <summary>
+///     Packed Frostbite type metadata flags (`Flags | TypeEnum | CategoryEnum | Unknown`).
+/// </summary>
+public readonly struct TypeFlags(ushort flags) : IEquatable<TypeFlags>
 {
+    // CA1027: Mark enums with FlagsAttribute
+    // CA1711: Identifiers should not have incorrect suffix
+    // CA1720: Identifiers should not contain type names
+#pragma warning disable CA1027, CA1711, CA1720
     public enum TypeEnum
     {
         Void = 0x00,
@@ -39,60 +50,91 @@ public struct TypeFlags
         None = 0,
         Class = 1,
         Struct = 2,
-        Primitive = 3, // fb < 2016
+        Primitive = 3, // FB < 2016
         Array = 4,
         Enum = 5,
-        Function = 6, // fb < 2018
+        Function = 6,  // FB < 2018
         Interface = 7,
         Delegate = 8
     }
+#pragma warning restore CA1027, CA1720
 
+    // CA1069: Enums values should not be duplicated
+#pragma warning disable CA1069
     [Flags]
     public enum Flags
     {
+        None = 0,
         MetaData = 1 << 1,
         Homogeneous = 1 << 2,
-        AlwaysPersist = 1 << 3, // only valid on fields
-        Exposed = 1 << 3, // only valid on fields
-        FlagsEnum = 1 << 3, // enum is a bitfield only valid on enums
+        AlwaysPersist = 1 << 3, // Only valid on fields
+        Exposed = 1 << 3,       // Only valid on fields
+        FlagsEnum = 1 << 3,     // Enum is a bitfield only valid on enums
         LayoutImmutable = 1 << 4,
         Blittable = 1 << 5
     }
+#pragma warning restore CA1069, CA1711
+
+    private const int TypeMask = 0x1F;
+    private const int FlagsShift = 0x0A;
 
     /// <summary>
-    /// This flag is built like this, where first bit is left and last bit is right:
-    /// Flags | TypeEnum | CategoryEnum | Unknown (always 1?)
+    ///     This flag is built like this, first bit is left and last bit is right
+    ///     Flags | TypeEnum | CategoryEnum | Unknown (always 1?)
     /// </summary>
-    private readonly ushort m_flags;
+    private readonly ushort _flags = flags;
 
-    private static readonly int s_categoryShift = ProfilesLibrary.FrostbiteVersion >= "2018" ? 0x01 : 0x02;
-    private static readonly int s_categoryMask = ProfilesLibrary.FrostbiteVersion >= "2016" ? ProfilesLibrary.FrostbiteVersion >= "2018" ? 0x0F : 0x07 : 0x03;
-
-    private static readonly int s_typeShift = ProfilesLibrary.FrostbiteVersion >= "2016" ? 0x05 : 0x04;
-    private static readonly int s_typeMask = 0x1F;
-
-    private static readonly int s_flagsShift = 0x0A;
-
-
-    public TypeFlags(ushort inFlags)
+    public TypeFlags(TypeEnum type, CategoryEnum category = CategoryEnum.None, Flags flags = Flags.None, int unk = 1)
+        : this(type, category, flags, unk, ProfilesLibrary.FrostbiteVersion)
     {
-        m_flags = inFlags;
     }
 
-    public TypeFlags(TypeEnum type, CategoryEnum category = CategoryEnum.None, int flags = 0, int unk = 1)
+    internal TypeFlags(TypeEnum type, CategoryEnum category, Flags flags, int unk, FrostbiteVersion version)
+        : this((ushort)(((ushort)flags << FlagsShift)
+                        | (((ushort)type & TypeMask) << GetTypeShift(version))
+                        | (((ushort)category & GetCategoryMask(version)) << GetCategoryShift(version))
+                        | unk))
     {
-        m_flags = (ushort)((flags << s_flagsShift) | (((ushort)type & s_typeMask) << s_typeShift) |
-                           (((ushort)category & s_categoryMask) << s_categoryShift) | unk);
     }
 
-    public TypeEnum GetTypeEnum() => (TypeEnum)((m_flags >> s_typeShift) & s_typeMask);
+    public TypeEnum GetTypeEnum() => GetTypeEnum(ProfilesLibrary.FrostbiteVersion);
 
-    public CategoryEnum GetCategoryEnum() => (CategoryEnum)((m_flags >> s_categoryShift) & s_categoryMask);
+    internal TypeEnum GetTypeEnum(FrostbiteVersion version)
+        => (TypeEnum)((_flags >> GetTypeShift(version)) & TypeMask);
 
-    public Flags GetFlags() => (Flags)(m_flags >> s_flagsShift);
+    public CategoryEnum GetCategoryEnum() => GetCategoryEnum(ProfilesLibrary.FrostbiteVersion);
 
-    public static implicit operator ushort(TypeFlags value) => value.m_flags;
+    internal CategoryEnum GetCategoryEnum(FrostbiteVersion version)
+        => (CategoryEnum)((_flags >> GetCategoryShift(version)) & GetCategoryMask(version));
+
+    // CA1024: Use properties where appropriate
+    // Flags conflicts with nested enum TypeFlags.Flags and pairs with GetTypeEnum()/GetCategoryEnum()
+#pragma warning disable CA1024
+    public Flags GetFlags() => (Flags)(_flags >> FlagsShift);
+#pragma warning restore CA1024
+
+    public ushort ToUInt16() => _flags;
+
+    public static TypeFlags FromUInt16(ushort value) => new(value);
+
+    public bool Equals(TypeFlags other) => _flags == other._flags;
+
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj is TypeFlags other && Equals(other);
+
+    public override int GetHashCode() => _flags.GetHashCode();
+
+    public static bool operator ==(TypeFlags left, TypeFlags right) => left.Equals(right);
+
+    public static bool operator !=(TypeFlags left, TypeFlags right) => !left.Equals(right);
+
+    public static implicit operator ushort(TypeFlags value) => value._flags;
 
     public static implicit operator TypeFlags(ushort value) => new(value);
 
+    private static int GetCategoryShift(FrostbiteVersion version) => version >= "2018" ? 0x01 : 0x02;
+
+    private static int GetCategoryMask(FrostbiteVersion version)
+        => version >= "2016" ? (version >= "2018" ? 0x0F : 0x07) : 0x03;
+
+    private static int GetTypeShift(FrostbiteVersion version) => version >= "2016" ? 0x05 : 0x04;
 }

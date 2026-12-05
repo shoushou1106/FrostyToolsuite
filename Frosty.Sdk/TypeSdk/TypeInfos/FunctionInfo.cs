@@ -1,11 +1,5 @@
-﻿using Frosty.Sdk.TypeSdk.TypeInfoDatas;
+using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class FunctionInfo : TypeInfo
-{
-    public FunctionInfo(FunctionInfoData data)
-        : base(data)
-    {
-    }
-}
+internal sealed class FunctionInfo(FunctionInfoData data) : TypeInfo(data);

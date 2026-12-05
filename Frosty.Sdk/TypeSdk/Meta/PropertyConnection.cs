@@ -28,6 +28,6 @@ public partial struct PropertyConnection
     public InputPropertyType InputPropertyType
     {
         get => (InputPropertyType)((Flags & 0x30u) >> 4);
-        set => Flags = (Flags & ~0x30u) | (((byte)value & 0x02u) << 4);
+        set => Flags = (Flags & ~0x30u) | (((byte)value & 0x03u) << 4);
     }
 }

@@ -24,7 +24,7 @@ public static class AssetIdGenerator
         HashSet<Guid> existingGuids = [];
         foreach (IEbxInstance obj in objects)
         {
-            existingGuids.Add(obj.GetInstanceGuid().ExportedGuid);
+            existingGuids.Add(obj.InstanceGuid.ExportedGuid);
             createCount++;
         }
 

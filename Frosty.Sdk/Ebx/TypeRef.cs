@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using Frosty.Sdk.Interfaces;
+using Frosty.Sdk.TypeSdk;
 
 namespace Frosty.Sdk.Ebx;
 
@@ -25,7 +26,7 @@ public readonly struct TypeRef : IEquatable<TypeRef>
     {
     }
 
-    /// <param name="name">The name of the type, or <c>null</c> for no type.</param>
+    /// <param name="name">The name of the type, or <c>"null"</c> for no type.</param>
     public TypeRef(string name)
     {
         if (name == "null")
@@ -84,12 +85,39 @@ public readonly struct TypeRef : IEquatable<TypeRef>
 
     public bool Equals(TypeRef other)
     {
-        return Guid == other.Guid;
+        if (InternalType is null || other.InternalType is null)
+        {
+            return InternalType is null && other.InternalType is null;
+        }
+
+        if (Guid != Guid.Empty || other.Guid != Guid.Empty)
+        {
+            return Guid == other.Guid;
+        }
+
+        if (Type is not null || other.Type is not null)
+        {
+            return Type == other.Type;
+        }
+
+        return string.Equals(Name, other.Name, StringComparison.Ordinal);
     }
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(Guid);
+        if (InternalType is null)
+        {
+            return 0;
+        }
+
+        if (Guid != Guid.Empty)
+        {
+            return Guid.GetHashCode();
+        }
+
+        return Type is not null
+            ? Type.GetHashCode()
+            : StringComparer.Ordinal.GetHashCode(Name ?? string.Empty);
     }
 
     public static bool operator ==(TypeRef a, TypeRef b)

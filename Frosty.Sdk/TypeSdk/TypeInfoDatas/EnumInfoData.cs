@@ -1,60 +1,72 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.IO;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class EnumInfoData : TypeInfoData
+internal sealed class EnumInfoData : TypeInfoData
 {
-    private List<FieldInfo> m_fieldInfos = new();
+    private readonly List<FieldInfo> _fieldInfos = [];
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Enum_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Enum_{_nameHash:x8}");
         }
 
         if (TypeInfo.Version > 6)
         {
-            // name again
-            reader.ReadLong();
+            // Repeated name
+            _ = reader.ReadInt64();
         }
 
-        long pFieldInfos = reader.ReadLong();
-
-        reader.Position = pFieldInfos;
-        for (int i = 0; i < m_fieldCount; i++)
+        long fieldInfosPtr = reader.ReadInt64();
+        if (fieldInfosPtr == 0)
         {
-            m_fieldInfos.Add(new FieldInfo());
-            m_fieldInfos[i].Read(reader, m_nameHash, m_name);
+            return;
+        }
+
+        reader.Position = fieldInfosPtr;
+        for (int i = 0; i < _fieldCount; i++)
+        {
+            FieldInfo field = new();
+            field.Read(reader, _nameHash, _name);
+            _fieldInfos.Add(field);
         }
     }
 
     public string ReadDefaultValue(MemoryReader reader)
     {
-        int value = reader.ReadInt();
-        string? strValue = m_fieldInfos.FirstOrDefault(field => field.GetEnumValue() == value)?.GetName();
+        int value = reader.ReadInt32();
+        string? strValue = _fieldInfos.FirstOrDefault(field => field.GetEnumValue() == value)?.GetName();
         if (string.IsNullOrEmpty(strValue))
         {
-            return $"({GetFullName()})({value})";
+            return string.Create(CultureInfo.InvariantCulture, $"({GetFullName()})({value})");
         }
-        return $"{GetFullName()}.{strValue}";
+
+        return string.Create(CultureInfo.InvariantCulture, $"{GetFullName()}.{EscapeIdentifier(strValue)}");
     }
 
     public override void CreateType(StringBuilder sb)
     {
         base.CreateType(sb);
 
-        sb.AppendLine($"public enum {CleanUpName()}");
-
+        // TODO:
+        // Warning: Written by AI
+        // Verify against real Frostbite dumps and DBX files whether TypeFlags.Flags.FlagsEnum should emit
+        // [global::System.FlagsAttribute] (affects Enum.ToString() formatting in DbxWriter).
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public enum {CleanUpName()}");
         sb.AppendLine("{");
 
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            sb.AppendLine($"{fieldInfo.GetName()} = {fieldInfo.GetEnumValue()},");
+            sb.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"{EscapeIdentifier(fieldInfo.GetName())} = {fieldInfo.GetEnumValue()},");
         }
 
         sb.AppendLine("}");
@@ -64,9 +76,9 @@ internal class EnumInfoData : TypeInfoData
     {
         base.UpdateName();
 
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            fieldInfo.UpdateName(m_nameHash);
+            fieldInfo.UpdateName(_nameHash);
         }
     }
 }

@@ -1,83 +1,140 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO;
+using Frosty.Sdk.TypeSdk.TypeInfos;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class PrimitiveInfoData : TypeInfoData
+internal sealed class PrimitiveInfoData : TypeInfoData
 {
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Primitive_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Primitive_{_nameHash:x8}");
         }
     }
 
     public string ReadDefaultValue(MemoryReader reader)
     {
-        switch (m_flags.GetTypeEnum())
+        switch (_flags.GetTypeEnum())
         {
             case TypeFlags.TypeEnum.Void:
-                break;
             case TypeFlags.TypeEnum.String:
                 break;
             case TypeFlags.TypeEnum.CString:
-                return $"@\"{reader.ReadUtf8StringFromPointer()}\"";
+                return SymbolDisplay.FormatLiteral(reader.ReadUtf8StringFromPointer(), quote: true);
             case TypeFlags.TypeEnum.FileRef:
-                return $"new Frosty.Sdk.Ebx.FileRef(\"{reader.ReadUtf8StringFromPointer()}\")"; // TODO: not sure about this
+                // TODO: Verify FileRef memory layout, not sure about this.
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"new global::Frosty.Sdk.Ebx.FileRef({SymbolDisplay.FormatLiteral(reader.ReadUtf8StringFromPointer(), quote: true)})");
             case TypeFlags.TypeEnum.Boolean:
-                return (reader.ReadByte() != 0) ? "true" : "false";
+                return reader.ReadByte() != 0 ? "true" : "false";
             case TypeFlags.TypeEnum.Int8:
-                return ((sbyte)reader.ReadByte()).ToString();
+                return ((sbyte)reader.ReadByte()).ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.UInt8:
-                return reader.ReadByte().ToString();
+                return reader.ReadByte().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.Int16:
-                return reader.ReadShort().ToString();
+                return reader.ReadInt16().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.UInt16:
-                return reader.ReadUShort().ToString();
+                return reader.ReadUInt16().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.Int32:
-                return reader.ReadInt().ToString();
+                return reader.ReadInt32().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.UInt32:
-                return reader.ReadUInt().ToString();
+                return reader.ReadUInt32().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.Int64:
-                return reader.ReadLong().ToString();
+                return reader.ReadInt64().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.UInt64:
-                return reader.ReadULong().ToString();
+                return reader.ReadUInt64().ToString(CultureInfo.InvariantCulture);
             case TypeFlags.TypeEnum.Float32:
-                return $"{reader.ReadSingle().ToString(CultureInfo.InvariantCulture)}f";
+            {
+                float value = reader.ReadSingle();
+                if (float.IsNaN(value))
+                {
+                    return "float.NaN";
+                }
+
+                if (float.IsPositiveInfinity(value))
+                {
+                    return "float.PositiveInfinity";
+                }
+
+                if (float.IsNegativeInfinity(value))
+                {
+                    return "float.NegativeInfinity";
+                }
+
+                return string.Create(CultureInfo.InvariantCulture, $"{value}f");
+            }
             case TypeFlags.TypeEnum.Float64:
-                return reader.ReadDouble().ToString(CultureInfo.InvariantCulture);
+            {
+                double value = reader.ReadDouble();
+                if (double.IsNaN(value))
+                {
+                    return "double.NaN";
+                }
+
+                if (double.IsPositiveInfinity(value))
+                {
+                    return "double.PositiveInfinity";
+                }
+
+                if (double.IsNegativeInfinity(value))
+                {
+                    return "double.NegativeInfinity";
+                }
+
+                return string.Create(CultureInfo.InvariantCulture, $"{value}d");
+            }
             case TypeFlags.TypeEnum.Guid:
-                return $"System.Guid.Parse(\"{reader.ReadGuid().ToString()}\")";
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"global::System.Guid.Parse(\"{reader.ReadGuid()}\")");
             case TypeFlags.TypeEnum.Sha1:
-                return $"new Frosty.Sdk.Utils.Sha1(\"{reader.ReadSha1().ToString()}\")";
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"new global::Frosty.Sdk.Utils.Sha1(\"{reader.ReadSha1()}\")");
             case TypeFlags.TypeEnum.ResourceRef:
-                return $"new Frosty.Sdk.Ebx.ResourceRef({reader.ReadULong().ToString()})";
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"new global::Frosty.Sdk.Ebx.ResourceRef({reader.ReadUInt64()})");
             case TypeFlags.TypeEnum.TypeRef:
-                long ptr = reader.ReadLong();
-                if (!TypeInfo.TypeInfoMapping!.TryGetValue(ptr, out TypeInfo? type))
+            {
+                long ptr = reader.ReadInt64();
+                if (ptr == 0 || !TypeInfo.TypeInfoMapping!.TryGetValue(ptr, out TypeInfo? type))
                 {
-                    return "default";
+                    return string.Empty;
                 }
 
-                return $"new Frosty.Sdk.Ebx.TypeRef(new SdkType(typeof({type.GetFullName()})))";
+                string targetTypeName = type is ArrayInfo arrayInfo
+                    ? FormatArrayTypeName(arrayInfo)
+                    : type.GetFullName();
+
+                return string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"new global::Frosty.Sdk.Ebx.TypeRef(new global::Frosty.Sdk.TypeSdk.SdkType(typeof({targetTypeName})))");
+            }
             case TypeFlags.TypeEnum.BoxedValueRef:
-                ptr = reader.ReadLong();
-                long valuePtr = reader.ReadLong();
-                if (!TypeInfo.TypeInfoMapping!.TryGetValue(ptr, out type))
+            {
+                long ptr = reader.ReadInt64();
+                long valuePtr = reader.ReadInt64();
+                if (ptr == 0 || valuePtr == 0 || !TypeInfo.TypeInfoMapping!.ContainsKey(ptr))
                 {
-                    return "default";
+                    return string.Empty;
                 }
 
-                reader.Position = valuePtr;
-                string defaultValue = type.ReadDefaultValue(reader);
-
-                return $"new Frosty.Sdk.Ebx.BoxedValueRef()"; // TODO:
+                // TODO: Read default BoxedValueRef
+                // reader.Position = valuePtr;
+                // string defaultValue = TypeInfo.TypeInfoMapping[ptr].ReadDefaultValue(reader);
+                
+                return "new global::Frosty.Sdk.Ebx.BoxedValueRef()";
+            }
         }
 
         return string.Empty;
@@ -87,125 +144,143 @@ internal class PrimitiveInfoData : TypeInfoData
     {
         base.CreateType(sb);
 
-        string actualType = string.Empty;
+        string cleanName = CleanUpName();
+        string actualType;
         bool isString = false;
 
-        switch (m_flags.GetTypeEnum())
+        switch (_flags.GetTypeEnum())
         {
             case TypeFlags.TypeEnum.Void:
-                sb.AppendLine($$"""
-                        public struct {{m_name}}
+                sb.AppendLine(CultureInfo.InvariantCulture, $$"""
+                        public struct {{cleanName}}
                         {
                         }
                         """);
                 return;
             case TypeFlags.TypeEnum.String:
             case TypeFlags.TypeEnum.CString:
-                actualType = "System.String";
+                actualType = "global::System.String";
                 isString = true;
                 break;
             case TypeFlags.TypeEnum.FileRef:
-                actualType = "Frosty.Sdk.Ebx.FileRef";
+                actualType = "global::Frosty.Sdk.Ebx.FileRef";
                 break;
             case TypeFlags.TypeEnum.Boolean:
-                actualType = "System.Boolean";
+                actualType = "global::System.Boolean";
                 break;
             case TypeFlags.TypeEnum.Int8:
-                actualType = "System.SByte";
+                actualType = "global::System.SByte";
                 break;
             case TypeFlags.TypeEnum.UInt8:
-                actualType = "System.Byte";
+                actualType = "global::System.Byte";
                 break;
             case TypeFlags.TypeEnum.Int16:
-                actualType = "System.Int16";
+                actualType = "global::System.Int16";
                 break;
             case TypeFlags.TypeEnum.UInt16:
-                actualType = "System.UInt16";
+                actualType = "global::System.UInt16";
                 break;
             case TypeFlags.TypeEnum.Int32:
-                actualType = "System.Int32";
+                actualType = "global::System.Int32";
                 break;
             case TypeFlags.TypeEnum.UInt32:
-                actualType = "System.UInt32";
+                actualType = "global::System.UInt32";
                 break;
             case TypeFlags.TypeEnum.Int64:
-                actualType = "System.Int64";
+                actualType = "global::System.Int64";
                 break;
             case TypeFlags.TypeEnum.UInt64:
-                actualType = "System.UInt64";
+                actualType = "global::System.UInt64";
                 break;
             case TypeFlags.TypeEnum.Float32:
-                actualType = "System.Single";
+                actualType = "global::System.Single";
                 break;
             case TypeFlags.TypeEnum.Float64:
-                actualType = "System.Double";
+                actualType = "global::System.Double";
                 break;
             case TypeFlags.TypeEnum.Guid:
-                actualType = "System.Guid";
+                actualType = "global::System.Guid";
                 break;
             case TypeFlags.TypeEnum.Sha1:
-                actualType = "Frosty.Sdk.Utils.Sha1";
+                actualType = "global::Frosty.Sdk.Utils.Sha1";
                 break;
             case TypeFlags.TypeEnum.ResourceRef:
-                actualType = "Frosty.Sdk.Ebx.ResourceRef";
+                actualType = "global::Frosty.Sdk.Ebx.ResourceRef";
                 break;
             case TypeFlags.TypeEnum.TypeRef:
-                actualType = "Frosty.Sdk.Ebx.TypeRef";
+                actualType = "global::Frosty.Sdk.Ebx.TypeRef";
                 break;
             case TypeFlags.TypeEnum.BoxedValueRef:
-                actualType = "Frosty.Sdk.Ebx.BoxedValueRef";
+                actualType = "global::Frosty.Sdk.Ebx.BoxedValueRef";
                 break;
+            default:
+                return;
         }
 
-        sb.AppendLine($$"""
-                        public struct {{m_name}} : {{nameof(IPrimitive)}}
-                        {
-                            private {{actualType}}{{(isString ? "?" : string.Empty)}} m_value;
+        string fieldType = isString ? string.Create(CultureInfo.InvariantCulture, $"{actualType}?") : actualType;
+        string equalsExpr = isString
+            ? "global::System.String.Equals(_value ?? string.Empty, other._value ?? string.Empty, global::System.StringComparison.Ordinal)"
+            : "_value.Equals(other._value)";
+        string hashExpr = isString
+            ? "(_value ?? string.Empty).GetHashCode(global::System.StringComparison.Ordinal)"
+            : "_value.GetHashCode()";
+        string eqLeftActual = isString
+            ? "global::System.String.Equals(left._value ?? string.Empty, right ?? string.Empty, global::System.StringComparison.Ordinal)"
+            : "left._value == right";
+        string eqActualLeft = isString
+            ? "global::System.String.Equals(left ?? string.Empty, right._value ?? string.Empty, global::System.StringComparison.Ordinal)"
+            : "left == right._value";
 
-                            public {{m_name}}()
+        sb.AppendLine(CultureInfo.InvariantCulture, $$"""
+                        public struct {{cleanName}} : global::Frosty.Sdk.Interfaces.{{nameof(IPrimitive)}}, global::System.IEquatable<{{cleanName}}>
+                        {
+                            private {{fieldType}} _value;
+
+                            public {{cleanName}}()
                             {
                             }
 
-                            public object {{nameof(IPrimitive.ToActualType)}}() => m_value{{(isString ? " ?? string.Empty" : string.Empty)}};
+                            public object {{nameof(IPrimitive.ToActualType)}}() => _value{{(isString ? " ?? string.Empty" : string.Empty)}};
 
                             public void {{nameof(IPrimitive.FromActualType)}}(object value)
                             {
-                                if (value is not {{actualType}})
+                                if (value is not {{actualType}} typedValue)
                                 {
-                                    throw new ArgumentException("Parameter needs to be of type {{actualType}}", nameof(value));
+                                    throw new global::System.ArgumentException("Parameter needs to be of type {{actualType}}", nameof(value));
                                 }
 
-                                m_value = ({{actualType}})value;
+                                _value = typedValue;
                             }
 
-                            public override bool Equals(object? obj)
-                            {
-                                if (obj is {{m_name}} a)
-                                {
-                                    return m_value == a.m_value;
-                                }
+                            public bool Equals({{cleanName}} other) => {{equalsExpr}};
 
-                                if (obj is {{actualType}} b)
-                                {
-                                    return m_value == b;
-                                }
+                            public override bool Equals(object? obj) => obj is {{cleanName}} other && Equals(other);
 
-                                return false;
-                            }
+                            public override int GetHashCode() => {{hashExpr}};
 
-                            public override int GetHashCode()
-                            {
-                                return m_value{{(isString ? "?" : string.Empty)}}.GetHashCode(){{(isString ? " ?? 0" : string.Empty)}};
-                            }
+                            public static bool operator ==({{cleanName}} left, {{cleanName}} right) => left.Equals(right);
 
-                            public static bool operator ==({{m_name}} a, object? b) => a.Equals(b);
+                            public static bool operator !=({{cleanName}} left, {{cleanName}} right) => !left.Equals(right);
 
-                            public static bool operator !=({{m_name}} a, object? b) => !a.Equals(b);
+                            public static bool operator ==({{cleanName}} left, {{fieldType}} right) => {{eqLeftActual}};
 
-                            public static implicit operator {{actualType}}({{m_name}} value) => value.m_value{{(isString ? " ?? string.Empty" : string.Empty)}};
+                            public static bool operator !=({{cleanName}} left, {{fieldType}} right) => !({{eqLeftActual}});
 
-                            public static implicit operator {{m_name}}({{actualType}} value) => new() { m_value = value };
+                            public static bool operator ==({{fieldType}} left, {{cleanName}} right) => {{eqActualLeft}};
+
+                            public static bool operator !=({{fieldType}} left, {{cleanName}} right) => !({{eqActualLeft}});
+
+                            public static implicit operator {{actualType}}({{cleanName}} value) => value._value{{(isString ? " ?? string.Empty" : string.Empty)}};
+
+                            public static implicit operator {{cleanName}}({{fieldType}} value) => new() { _value = value };
                         }
                         """);
+    }
+
+    private static string FormatArrayTypeName(ArrayInfo arrayInfo)
+    {
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"global::System.Collections.ObjectModel.ObservableCollection<{arrayInfo.GetTypeInfo().GetFullName()}>");
     }
 }

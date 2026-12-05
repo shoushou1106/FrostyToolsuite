@@ -4,7 +4,6 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <PublishSingleFile>true</PublishSingleFile>
     <IsRestoreable>false</IsRestoreable>
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
@@ -23,7 +22,6 @@
     <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics"/>
     <PackageReference Include="CommunityToolkit.Mvvm"/>
     <PackageReference Include="MessageBox.Avalonia"/>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
     <PackageReference Include="Pastel"/>
   </ItemGroup>
 

@@ -1,8 +1,11 @@
+using System.Collections.Immutable;
+
 namespace Frosty.Sdk.TypeSdk.Generation;
 
-public struct MetaProperty
-{
-    public string Content;
-    public string DependsOnProperty;
-    public bool IsOverride;
-}
+internal readonly record struct MetaProperty
+(
+    string Content,
+    ImmutableArray<string> KeptAttributeLists,
+    string DependsOnProperty,
+    bool IsOverride
+);

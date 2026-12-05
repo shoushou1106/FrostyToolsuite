@@ -1,51 +1,56 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class ArrayInfoData : TypeInfoData
+internal sealed class ArrayInfoData : TypeInfoData
 {
-    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![p_typeInfo];
+    private long _typeInfoPtr;
 
-    public long GetTypeInfoPtr() => p_typeInfo;
+    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![_typeInfoPtr];
 
-    private long p_typeInfo;
+    public long GetTypeInfoPtr() => _typeInfoPtr;
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Array_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Array_{_nameHash:x8}");
         }
 
-        p_typeInfo = reader.ReadLong();
+        _typeInfoPtr = reader.ReadInt64();
     }
 
     public override void CreateType(StringBuilder sb)
     {
-        if (m_nameHash != uint.MaxValue)
+        if (_nameHash != uint.MaxValue)
         {
-            sb.AppendLine($"[{nameof(ArrayHashAttribute)}({m_nameHash})]");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(ArrayHashAttribute)}({_nameHash})]");
         }
 
-        if (!m_guid.Equals(Guid.Empty))
+        if (!_guid.Equals(Guid.Empty))
         {
-            sb.AppendLine($"[{nameof(ArrayGuidAttribute)}(\"{m_guid}\")]");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(ArrayGuidAttribute)}(\"{_guid}\")]");
         }
 
-        if (m_signature != 0)
+        if (_signature != 0)
         {
-            sb.AppendLine($"[{nameof(ArraySignatureAttribute)}({m_signature})]");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(ArraySignatureAttribute)}({_signature})]");
         }
 
-        if (!string.IsNullOrEmpty(m_name))
+        if (!string.IsNullOrEmpty(_name))
         {
-            sb.AppendLine($"[{nameof(ArrayNameAttribute)}(\"{m_name}\")]");
+            sb.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"[{nameof(ArrayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, quote: true)})]");
         }
-        sb.AppendLine($"[{nameof(EbxArrayMetaAttribute)}({(ushort)m_flags})]");
+
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(EbxArrayMetaAttribute)}({(ushort)_flags})]");
     }
 }

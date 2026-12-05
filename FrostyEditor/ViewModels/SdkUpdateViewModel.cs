@@ -47,14 +47,12 @@ public partial class SdkUpdateViewModel : WindowViewModel
 
         await Task.Run(() =>
         {
-            TypeSdkBuilder typeSdkBuilder = new();
-
-            if (!typeSdkBuilder.DumpTypes(SelectedProcess))
+            if (!TypeSdkGenerator.DumpTypes(SelectedProcess))
             {
                 return;
             }
 
-            if (!typeSdkBuilder.CreateSdk(ProfilesLibrary.SdkPath))
+            if (!TypeSdkGenerator.CreateSdk(ProfilesLibrary.SdkPath))
             {
                 return;
             }

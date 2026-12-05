@@ -31,19 +31,22 @@ public interface IType
     uint Signature { get; }
 
     /// <summary>
-    ///     The .NET type of the generated SDK.
+    ///     The .NET type of the generated SDK, or <see langword="null" /> if this is a <see cref="TypeInfoAsset" />.
     /// </summary>
-    Type Type { get; }
+    Type? Type { get; }
 
     /// <summary>
-    ///     Determines whether current type derives from the specified <paramref name="type" />, like
+    ///     Determines whether the current type derives from the specified <paramref name="type" />, like
     ///     <see cref="System.Type.IsSubclassOf" />.
     /// </summary>
+    /// <remarks>
+    ///     <see cref="TypeInfoAsset" /> does not carries inheritance hierarchy and always returns <see langword="false" />.
+    /// </remarks>
     /// <returns><see langword="false" /> if both are the same type.</returns>
     bool IsSubclassOf(IType type);
 
     /// <summary>
-    ///     Gets the flags of the type, include its <see cref="TypeFlags.TypeEnum" />.
+    ///     Gets the flags of the type, including its <see cref="TypeFlags.TypeEnum" />.
     /// </summary>
-    TypeFlags GetFlags();
+    TypeFlags Flags { get; }
 }

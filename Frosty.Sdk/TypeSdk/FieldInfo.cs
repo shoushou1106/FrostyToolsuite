@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 using Frosty.Sdk.Attributes;
@@ -8,101 +9,94 @@ using Frosty.Sdk.Utils;
 
 namespace Frosty.Sdk.TypeSdk;
 
-internal class FieldInfo : IComparable
+internal sealed class FieldInfo : IComparable<FieldInfo>
 {
-    public string GetName() => m_name;
-    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![p_typeInfo];
-    public int GetEnumValue() => (int)p_typeInfo;
+    private string _name = string.Empty;
+    private uint _nameHash;
+    private uint _offset;
+    private long _typeInfoPtr;
+    private string? _defaultValue;
 
-    private string m_name = string.Empty;
-    private uint m_nameHash;
-    private TypeFlags m_flags;
-    private uint m_offset;
-    private long p_typeInfo;
+    public string GetName() => _name;
 
-    private string? m_defaultValue;
+    public TypeInfo GetTypeInfo() => TypeInfo.TypeInfoMapping![_typeInfoPtr];
 
-    public void Read(MemoryReader reader, uint inTypeHash, string inTypeName)
+    public int GetEnumValue() => (int)_typeInfoPtr;
+
+    public void Read(MemoryReader reader, uint typeHash, string typeName)
     {
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
-            m_name = reader.ReadUtf8StringFromPointer();
+            _name = reader.ReadUtf8StringFromPointer();
         }
 
         if (TypeInfo.Version > 4)
         {
-            m_nameHash = reader.ReadUInt();
+            _nameHash = reader.ReadUInt32();
 
             if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
             {
-                Strings.FieldHashes!.TryAdd(inTypeHash, new HashSet<uint>());
-                Strings.FieldHashes[inTypeHash].Add(m_nameHash);
+                if (!Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? fieldMap))
+                {
+                    fieldMap = [];
+                    Strings.FieldMapping.Add(typeHash, fieldMap);
+                }
 
-                Strings.FieldMapping!.TryAdd(inTypeHash, new Dictionary<uint, string>());
-                Strings.FieldMapping[inTypeHash].Add(m_nameHash, string.Empty);
+                fieldMap.TryAdd(_nameHash, string.Empty);
             }
         }
         else
         {
-            m_nameHash = (uint)Fnv1.HashString(m_name);
+            _nameHash = (uint)Fnv1.HashString(_name);
         }
 
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
-            Strings.FieldNames!.TryAdd(inTypeName, new HashSet<string>());
-            Strings.FieldNames[inTypeName].Add(m_name);
-        }
-
-        m_flags = reader.ReadUShort();
-        if (TypeInfo.Version > 6)
-        {
-            m_offset = reader.ReadUInt();
-        }
-        else
-        {
-            m_offset = reader.ReadUShort();
-        }
-
-        p_typeInfo = reader.ReadLong();
-
-        if (ProfilesLibrary.HasStrippedTypeNames)
-        {
-            if (Strings.HasStrings && Strings.FieldMapping!.TryGetValue(inTypeHash, out Dictionary<uint, string>? dict) &&
-                dict.TryGetValue(m_nameHash, out string? resolvedName))
+            if (!Strings.FieldNames.TryGetValue(typeName, out HashSet<string>? names))
             {
-                Debug.Assert(!string.IsNullOrEmpty(resolvedName));
-                m_name = resolvedName;
+                names = new HashSet<string>(StringComparer.Ordinal);
+                Strings.FieldNames.Add(typeName, names);
             }
-            else
-            {
-                m_name = $"Field_{m_nameHash:x8}";
-            }
-        }
-    }
 
-    public void ReadDefaultValue(MemoryReader reader, long pInstance)
-    {
-        if (p_typeInfo == 0)
+            names.Add(_name);
+        }
+
+        // Per-field TypeFlags
+        // CreateField currently emits the field type's TypeFlags, throwing away
+        _ = reader.ReadUInt16();
+        
+        _offset = TypeInfo.Version > 6 ? reader.ReadUInt32() : reader.ReadUInt16();
+        _typeInfoPtr = reader.ReadInt64();
+
+        if (!ProfilesLibrary.HasStrippedTypeNames)
         {
             return;
         }
 
-        reader.Position = pInstance + m_offset;
-
-
-        m_defaultValue = GetTypeInfo().ReadDefaultValue(reader);
+        if (Strings.HasStrings
+            && Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
+            && dict.TryGetValue(_nameHash, out string? resolvedName))
+        {
+            Debug.Assert(!string.IsNullOrEmpty(resolvedName));
+            _name = resolvedName;
+        }
+        else
+        {
+            _name = string.Create(CultureInfo.InvariantCulture, $"Field_{_nameHash:x8}");
+        }
     }
 
-    public string ReadValue(MemoryReader reader, long pInstance)
+    public void LoadDefaultValue(MemoryReader reader, long instancePtr)
+        => _defaultValue = ReadValue(reader, instancePtr);
+
+    public string ReadValue(MemoryReader reader, long instancePtr)
     {
-        if (p_typeInfo == 0)
+        if (_typeInfoPtr == 0)
         {
             return string.Empty;
         }
 
-        reader.Position = pInstance + m_offset;
-
-
+        reader.Position = instancePtr + _offset;
         return GetTypeInfo().ReadDefaultValue(reader);
     }
 
@@ -117,7 +111,7 @@ internal class FieldInfo : IComparable
 
         if (type is ClassInfo)
         {
-            typeName = "Frosty.Sdk.Ebx.PointerRef";
+            typeName = "global::Frosty.Sdk.Ebx.PointerRef";
             isClass = true;
         }
         else if (type is ArrayInfo arrayInfo)
@@ -126,36 +120,48 @@ internal class FieldInfo : IComparable
             typeName = type.GetFullName();
             if (type is ClassInfo)
             {
-                typeName = "Frosty.Sdk.Ebx.PointerRef";
+                typeName = "global::Frosty.Sdk.Ebx.PointerRef";
                 isClass = true;
             }
-            typeName = $"ObservableCollection<{typeName}>";
+
+            typeName = string.Create(
+                CultureInfo.InvariantCulture,
+                $"global::System.Collections.ObjectModel.ObservableCollection<{typeName}>");
         }
 
-        if (string.IsNullOrEmpty(m_defaultValue) && needInit)
+        if (string.IsNullOrEmpty(_defaultValue) && needInit)
         {
-            // force default value, for stuff that doesnt have a default instance
-            m_defaultValue = "new()";
+            // Force initialization for structs and arrays that does not have a default instance.
+            _defaultValue = "new()";
         }
 
-        sb.AppendLine($"[{nameof(EbxFieldMetaAttribute)}({(ushort)flags}, {m_offset}, {(isClass ? $"typeof({type.GetFullName()})" : "null")})]");
-        sb.AppendLine($"[{nameof(NameHashAttribute)}({m_nameHash})]");
+        string baseTypeArg = isClass
+            ? string.Create(CultureInfo.InvariantCulture, $"typeof({type.GetFullName()})")
+            : "null";
+        
+        sb.AppendLine(
+            CultureInfo.InvariantCulture,
+            $"[{nameof(EbxFieldMetaAttribute)}({(ushort)flags}, {_offset}, {baseTypeArg})]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(NameHashAttribute)}({_nameHash})]");
 
-        sb.AppendLine($"private {typeName} _{m_name}{(string.IsNullOrEmpty(m_defaultValue) ? string.Empty : $" = {m_defaultValue}")};");
+        string initializer = string.IsNullOrEmpty(_defaultValue)
+            ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $" = {_defaultValue}");
+
+        sb.AppendLine(CultureInfo.InvariantCulture, $"private {typeName} _{_name}{initializer};");
     }
 
-    public int CompareTo(object? obj)
-    {
-        return m_offset.CompareTo((obj as FieldInfo)!.m_offset);
-    }
+    public int CompareTo(FieldInfo? other) => other is null ? 1 : _offset.CompareTo(other._offset);
 
-    public void UpdateName(uint inTypeHash)
+    public void UpdateName(uint typeHash)
     {
-        if (ProfilesLibrary.HasStrippedTypeNames && Strings.HasStrings && Strings.FieldMapping!.TryGetValue(inTypeHash, out Dictionary<uint, string>? dict) &&
-            dict.TryGetValue(m_nameHash, out string? resolvedName))
+        if (ProfilesLibrary.HasStrippedTypeNames
+            && Strings.HasStrings
+            && Strings.FieldMapping.TryGetValue(typeHash, out Dictionary<uint, string>? dict)
+            && dict.TryGetValue(_nameHash, out string? resolvedName))
         {
             Debug.Assert(!string.IsNullOrEmpty(resolvedName));
-            m_name = resolvedName;
+            _name = resolvedName;
         }
     }
 }

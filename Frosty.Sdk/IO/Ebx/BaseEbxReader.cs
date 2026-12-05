@@ -1,6 +1,7 @@
 using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO.RiffEbx;
+using Frosty.Sdk.TypeSdk;
 
 namespace Frosty.Sdk.IO.Ebx;
 
@@ -79,37 +80,37 @@ public abstract class BaseEbxReader(DataAccessor accessor)
 
     #region -- PrimitiveTypes --
 
-    private protected static readonly Type VoidType = TypeLibrary.GetType("Void")!.Type;
-    private protected static readonly Type StringType = TypeLibrary.GetType("String")!.Type;
-    private protected static readonly Type SByteType = TypeLibrary.GetType("Int8")!.Type;
+    private protected static readonly Type VoidType = TypeLibrary.GetType("Void")!.Type!;
+    private protected static readonly Type StringType = TypeLibrary.GetType("String")!.Type!;
+    private protected static readonly Type SByteType = TypeLibrary.GetType("Int8")!.Type!;
 
     private protected static readonly Type ByteType =
-        TypeLibrary.GetType("Uint8")?.Type ?? TypeLibrary.GetType("UInt8")!.Type;
+        TypeLibrary.GetType("Uint8")?.Type ?? TypeLibrary.GetType("UInt8")!.Type!;
 
-    private protected static readonly Type BoolType = TypeLibrary.GetType("Boolean")!.Type;
+    private protected static readonly Type BoolType = TypeLibrary.GetType("Boolean")!.Type!;
 
     private protected static readonly Type UShortType =
-        TypeLibrary.GetType("Uint16")?.Type ?? TypeLibrary.GetType("UInt16")!.Type;
+        TypeLibrary.GetType("Uint16")?.Type ?? TypeLibrary.GetType("UInt16")!.Type!;
 
-    private protected static readonly Type ShortType = TypeLibrary.GetType("Int16")!.Type;
+    private protected static readonly Type ShortType = TypeLibrary.GetType("Int16")!.Type!;
 
     private protected static readonly Type UIntType =
-        TypeLibrary.GetType("Uint32")?.Type ?? TypeLibrary.GetType("UInt32")!.Type;
+        TypeLibrary.GetType("Uint32")?.Type ?? TypeLibrary.GetType("UInt32")!.Type!;
 
-    private protected static readonly Type IntType = TypeLibrary.GetType("Int32")!.Type;
+    private protected static readonly Type IntType = TypeLibrary.GetType("Int32")!.Type!;
 
     private protected static readonly Type ULongType =
-        TypeLibrary.GetType("Uint64")?.Type ?? TypeLibrary.GetType("UInt64")!.Type;
+        TypeLibrary.GetType("Uint64")?.Type ?? TypeLibrary.GetType("UInt64")!.Type!;
 
-    private protected static readonly Type LongType = TypeLibrary.GetType("Int64")!.Type;
-    private protected static readonly Type FloatType = TypeLibrary.GetType("Float32")!.Type;
-    private protected static readonly Type DoubleType = TypeLibrary.GetType("Float64")!.Type;
+    private protected static readonly Type LongType = TypeLibrary.GetType("Int64")!.Type!;
+    private protected static readonly Type FloatType = TypeLibrary.GetType("Float32")!.Type!;
+    private protected static readonly Type DoubleType = TypeLibrary.GetType("Float64")!.Type!;
     private protected static readonly Type PointerType = typeof(PointerRef);
-    private protected static readonly Type GuidType = TypeLibrary.GetType("Guid")!.Type;
-    private protected static readonly Type Sha1Type = TypeLibrary.GetType("SHA1")!.Type;
-    private protected static readonly Type CStringType = TypeLibrary.GetType("CString")!.Type;
-    private protected static readonly Type ResourceRefType = TypeLibrary.GetType("ResourceRef")!.Type;
-    private protected static readonly Type FileRefType = TypeLibrary.GetType("FileRef")!.Type;
+    private protected static readonly Type GuidType = TypeLibrary.GetType("Guid")!.Type!;
+    private protected static readonly Type Sha1Type = TypeLibrary.GetType("SHA1")!.Type!;
+    private protected static readonly Type CStringType = TypeLibrary.GetType("CString")!.Type!;
+    private protected static readonly Type ResourceRefType = TypeLibrary.GetType("ResourceRef")!.Type!;
+    private protected static readonly Type FileRefType = TypeLibrary.GetType("FileRef")!.Type!;
     private protected static readonly Type? TypeRefType = TypeLibrary.GetType("TypeRef")?.Type;
     private protected static readonly Type? BoxedValueRefType = TypeLibrary.GetType("BoxedValueRef")?.Type;
 

@@ -1,4 +1,5 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
@@ -6,122 +7,131 @@ using Frosty.Sdk.TypeSdk.TypeInfos;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class ClassInfoData : TypeInfoData
+internal sealed class ClassInfoData : TypeInfoData
 {
-    public ClassInfo GetSuperClassInfo() => (TypeInfo.TypeInfoMapping![p_superClass] as ClassInfo)!;
+    private long _superClassPtr;
+    private readonly List<FieldInfo> _fieldInfos = [];
 
-    private long p_superClass;
-    private List<FieldInfo> m_fieldInfos = new();
-    private List<MethodInfo> m_methodInfos = new();
+    public ClassInfo? GetSuperClassInfo()
+    {
+        if (_superClassPtr != 0 && TypeInfo.TypeInfoMapping!.TryGetValue(_superClassPtr, out TypeInfo? superType))
+        {
+            return superType as ClassInfo;
+        }
 
-    public override void Read(MemoryReader reader)
+        if (TypeInfoPtr != 0
+            && TypeInfo.TypeInfoMapping!.TryGetValue(TypeInfoPtr, out TypeInfo? selfType)
+            && selfType is ClassInfo selfClassInfo)
+        {
+            return selfClassInfo.GetDirectSuperClassInfo();
+        }
+
+        return null;
+    }
+
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Class_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Class_{_nameHash:x8}");
         }
 
-        p_superClass = reader.ReadLong();
+        _superClassPtr = reader.ReadInt64();
         if (TypeInfo.Version < 3)
         {
-            reader.ReadLong();
+            _ = reader.ReadInt64();
         }
-        long pFieldInfos = reader.ReadLong();
-        long pMethodInfos = reader.ReadLong();
 
-        if (pFieldInfos != 0)
+        long fieldInfosPtr = reader.ReadInt64();
+        // methodInfosPtr (TypeInfo.Version > 5) — see MethodInfo and TODO in CreateType.
+        _ = reader.ReadInt64();
+
+        if (fieldInfosPtr != 0)
         {
-            reader.Position = pFieldInfos;
-            for (int i = 0; i < m_fieldCount; i++)
+            reader.Position = fieldInfosPtr;
+            for (int i = 0; i < _fieldCount; i++)
             {
-                m_fieldInfos.Add(new FieldInfo());
-                m_fieldInfos[i].Read(reader, m_nameHash, m_name);
+                FieldInfo field = new();
+                field.Read(reader, _nameHash, _name);
+                _fieldInfos.Add(field);
             }
         }
-        if (TypeInfo.Version > 5)
-        {
-            if (pMethodInfos != 0)
-            {
-                reader.Position = pMethodInfos;
-                bool read;
-                do
-                {
-                    var methodInfo = new MethodInfo();
-                    read = methodInfo.Read(reader);
-                    if (read)
-                    {
-                        m_methodInfos.Add(methodInfo);
-                    }
-                } while (read);
-            }
-        }
+        
+        // TODO: What to do with functions (MethodInfo)
+        // Code is commented because not actually used and wasting performance
+        // if (TypeInfo.Version > 5 && methodInfosPtr != 0)
+        // {
+        //     reader.Position = methodInfosPtr;
+        //     while (true)
+        //     {
+        //         MethodInfo methodInfo = new();
+        //         if (!methodInfo.Read(reader))
+        //         {
+        //             break;
+        //         }
+        //
+        //         _methodInfos.Add(methodInfo);
+        //     }
+        // }
     }
 
     public void ReadDefaultValues(MemoryReader reader)
     {
         long curPos = reader.Position;
-        foreach (FieldInfo field in m_fieldInfos)
+        foreach (FieldInfo field in _fieldInfos)
         {
-            field.ReadDefaultValue(reader, curPos);
+            field.LoadDefaultValue(reader, curPos);
         }
     }
 
     public override void CreateType(StringBuilder sb)
     {
-        if (m_name.Contains("::"))
-        {
-            // nested type
-            sb.AppendLine($"public partial class {m_name[..m_name.IndexOf("::", StringComparison.Ordinal)]}");
-            sb.AppendLine("{");
-        }
-
         base.CreateType(sb);
 
-        sb.Append($"public partial class {CleanUpName()}");
+        string cleanName = CleanUpName();
+        sb.Append(CultureInfo.InvariantCulture, $"public partial class {cleanName}");
 
         int superClassFieldCount = 0;
-        ClassInfo superClass = GetSuperClassInfo();
-        if (superClass.GetName() != CleanUpName())
+        ClassInfo? superClass = GetSuperClassInfo();
+        if (superClass is not null && superClass.TypeInfoPtr != TypeInfoPtr)
         {
             superClassFieldCount = superClass.GetFieldCount();
-            sb.Append($" : {superClass.GetFullName()}");
+            sb.Append(CultureInfo.InvariantCulture, $" : {superClass.GetFullName()}");
         }
-        sb.AppendLine();
 
+        sb.AppendLine();
         sb.AppendLine("{");
 
-        m_fieldInfos.Sort();
-        for (int i = 0; i < m_fieldInfos.Count; i++)
+        _fieldInfos.Sort();
+        for (int i = 0; i < _fieldInfos.Count; i++)
         {
-            sb.AppendLine($"[{nameof(FieldIndexAttribute)}({i + superClassFieldCount})]");
-            m_fieldInfos[i].CreateField(sb);
+            sb.AppendLine(
+                CultureInfo.InvariantCulture,
+                $"[{nameof(FieldIndexAttribute)}({i + superClassFieldCount})]");
+            _fieldInfos[i].CreateField(sb);
         }
 
-        // TODO: what to do with functions
-        /*foreach (MethodInfo method in m_methodInfos)
-        {
-            method.GetFunctionInfo().CreateType(sb);
-        }*/
+        // TODO: What to do with functions (MethodInfo)
+        // Code is commented because not actually used and wasting performance
+        // foreach (MethodInfo method in _methodInfos)
+        // {
+        //     method.GetFunctionInfo().CreateType(sb);
+        // }
 
         sb.AppendLine("}");
-
-        if (m_name.Contains("::"))
-        {
-            sb.AppendLine("}");
-        }
     }
 
-    public int GetFieldCount() => m_fieldCount;
+    public int GetFieldCount() => _fieldCount;
 
     public override void UpdateName()
     {
         base.UpdateName();
 
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            fieldInfo.UpdateName(m_nameHash);
+            fieldInfo.UpdateName(_nameHash);
         }
     }
 }

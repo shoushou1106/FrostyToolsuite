@@ -1,4 +1,4 @@
-﻿using System.CommandLine;
+using System.CommandLine;
 using System.Diagnostics;
 using System.Reflection;
 
@@ -223,17 +223,15 @@ internal static partial class Program
         {
             int pid = inPid ?? Prompt.Input<int>("Input pid of the currently running game");
 
-            TypeSdkBuilder typeSdkBuilder = new();
-
             using Process process = Process.GetProcessById(pid);
 
-            if (!typeSdkBuilder.DumpTypes(process))
+            if (!TypeSdkGenerator.DumpTypes(process))
             {
                 return false;
             }
 
             FrostyLogger.Logger.LogInformation("The game is not needed anymore and can be closed.");
-            if (!typeSdkBuilder.CreateSdk(ProfilesLibrary.SdkPath))
+            if (!TypeSdkGenerator.CreateSdk(ProfilesLibrary.SdkPath))
             {
                 return false;
             }

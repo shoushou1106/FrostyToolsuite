@@ -1,18 +1,19 @@
+using System.Globalization;
 using System.Text;
 
 using Frosty.Sdk.IO;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class InterfaceInfoData : TypeInfoData
+internal sealed class InterfaceInfoData : TypeInfoData
 {
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Interface_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Interface_{_nameHash:x8}");
         }
     }
 
@@ -20,6 +21,6 @@ internal class InterfaceInfoData : TypeInfoData
     {
         base.CreateType(sb);
 
-        sb.Append($"public interface {CleanUpName()} {{}}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public interface {CleanUpName()} {{}}");
     }
 }

@@ -31,8 +31,14 @@ public sealed class EbxReader : BaseEbxReader
     public override string GetRootType()
     {
         EbxTypeDescriptor type = _typeResolver.ResolveType(_header.Instances[0].TypeDescriptorRef);
-        // Just use the name of the type if it's not stripped
-        return _header.TypeNameTableLength > 0 ? type.Name : GetType(type).GetName();
+        if (!string.IsNullOrEmpty(type.Name))
+        {
+            return type.Name;
+        }
+
+        return TypeLibrary.GetType(type.NameHash)?.Name ??
+               throw new InvalidDataException(
+                   string.Create(CultureInfo.InvariantCulture, $"Unknown EBX type hash {type.NameHash:X8}."));
     }
 
     public override HashSet<Guid> GetDependencies()
@@ -70,8 +76,8 @@ public sealed class EbxReader : BaseEbxReader
                 }
 
                 IEbxInstance? obj = _instances[objectIndex];
-                obj?.SetInstanceGuid(new AssetClassGuid(instanceGuid, objectIndex));
-                objectIndex++; // Do not put this i++ inside ?.
+                obj?.InstanceGuid = new AssetClassGuid(instanceGuid, objectIndex);
+                objectIndex++;
                 ReadType(typeDescriptor, obj, _accessor.Position - 8);
             }
         }

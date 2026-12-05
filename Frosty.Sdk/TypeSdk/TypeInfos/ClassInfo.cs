@@ -1,33 +1,34 @@
-﻿using Frosty.Sdk.IO;
+using Frosty.Sdk.IO;
 using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class ClassInfo : TypeInfo
+internal sealed class ClassInfo(ClassInfoData data) : TypeInfo(data)
 {
-    public ClassInfo GetSuperClassInfo() => (TypeInfoMapping![p_superClass] as ClassInfo)!;
+    private long _superClassPtr;
+    private long _defaultInstancePtr;
 
-    private long p_superClass;
-    private long p_defaultInstance;
+    public ClassInfo? GetSuperClassInfo()
+        => GetDirectSuperClassInfo() ?? ((ClassInfoData)_data).GetSuperClassInfo();
 
-    public ClassInfo(ClassInfoData data)
-        : base(data)
-    {
-    }
+    internal ClassInfo? GetDirectSuperClassInfo()
+        => _superClassPtr != 0 && TypeInfoMapping!.TryGetValue(_superClassPtr, out TypeInfo? superType)
+            ? superType as ClassInfo
+            : null;
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        p_superClass = reader.ReadLong();
-        p_defaultInstance = reader.ReadLong();
+        _superClassPtr = reader.ReadInt64();
+        _defaultInstancePtr = reader.ReadInt64();
     }
 
     public override string ReadDefaultValue(MemoryReader reader)
     {
-        long p = reader.ReadInt();
-        if (p != 0)
+        long ptr = reader.ReadInt64();
+        if (ptr != 0)
         {
             FrostyLogger.Logger.LogWarning("Ignored default value for class in another struct/class");
         }
@@ -37,23 +38,24 @@ internal class ClassInfo : TypeInfo
 
     public void ReadDefaultValues(MemoryReader reader)
     {
-        if (p_defaultInstance == 0)
+        if (_defaultInstancePtr == 0)
         {
             return;
         }
 
-        reader.Position = p_defaultInstance;
-        (m_data as ClassInfoData)?.ReadDefaultValues(reader);
+        reader.Position = _defaultInstancePtr;
+        ((ClassInfoData)_data).ReadDefaultValues(reader);
     }
 
     public int GetFieldCount()
     {
-        int fieldCount = (m_data as ClassInfoData)?.GetFieldCount() ?? 0;
-        ClassInfo superClass = GetSuperClassInfo();
-        if (superClass != this)
+        int fieldCount = ((ClassInfoData)_data).GetFieldCount();
+        ClassInfo? superClass = GetSuperClassInfo();
+        if (superClass is not null && !ReferenceEquals(superClass, this))
         {
             fieldCount += superClass.GetFieldCount();
         }
+
         return fieldCount;
     }
 }

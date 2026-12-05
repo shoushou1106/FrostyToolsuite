@@ -25,7 +25,7 @@ public class EbxPartition
 
         foreach (IEbxInstance obj in rootObjects)
         {
-            obj.SetInstanceGuid(new AssetClassGuid(Guid.NewGuid(), InternalInstances.Count));
+            obj.InstanceGuid = new AssetClassGuid(Guid.NewGuid(), InternalInstances.Count);
             InternalInstances.Add(obj);
             InternalRefCounts.Add(0);
         }
@@ -37,7 +37,7 @@ public class EbxPartition
     /// <remarks>Set a new GUID when the partition is copied to a new asset.</remarks>
     public Guid PartitionGuid { get; set; }
 
-    public Guid PrimaryInstanceGuid => PrimaryInstance.GetInstanceGuid().ExportedGuid;
+    public Guid PrimaryInstanceGuid => PrimaryInstance.InstanceGuid.ExportedGuid;
 
     public IEnumerable<Guid> Dependencies => InternalDependencies;
 
@@ -50,7 +50,7 @@ public class EbxPartition
     public IEnumerable<IEbxInstance> Instances => InternalInstances;
 
     public IEnumerable<IEbxInstance> ExportedObjects =>
-        InternalInstances.Where(obj => obj.GetInstanceGuid().IsExported);
+        InternalInstances.Where(obj => obj.InstanceGuid.IsExported);
 
     public IEbxInstance PrimaryInstance => InternalInstances[0];
 
@@ -87,7 +87,7 @@ public class EbxPartition
     /// <returns>The exported instance with <paramref name="exportedGuid" />, or <see langword="null" />.</returns>
     public IEbxInstance? GetObject(Guid exportedGuid)
     {
-        return ExportedObjects.FirstOrDefault(obj => obj.GetInstanceGuid().ExportedGuid == exportedGuid);
+        return ExportedObjects.FirstOrDefault(obj => obj.InstanceGuid.ExportedGuid == exportedGuid);
     }
 
     public bool AddDependency(Guid dependencyGuid)
@@ -102,12 +102,12 @@ public class EbxPartition
     {
         ArgumentNullException.ThrowIfNull(obj);
 
-        AssetClassGuid guid = obj.GetInstanceGuid();
+        AssetClassGuid guid = obj.InstanceGuid;
         if (guid.InternalId == -1)
         {
             // Make sure internal ID is set before adding
             guid = new AssetClassGuid(guid.ExportedGuid, InternalInstances.Count);
-            obj.SetInstanceGuid(guid);
+            obj.InstanceGuid = guid;
         }
 
         InternalInstances.Add(obj);

@@ -119,7 +119,7 @@ public sealed class EbxWriter : BaseEbxWriter
 
         // Then sort for type, and the ID
         result = typeGuidA.CompareTo(typeGuidB);
-        return result != 0 ? result : a.GetInstanceGuid().InternalId.CompareTo(b.GetInstanceGuid().InternalId);
+        return result != 0 ? result : a.InstanceGuid.InternalId.CompareTo(b.InstanceGuid.InternalId);
     }
 
     protected override int AddType(Type type)
@@ -140,7 +140,7 @@ public sealed class EbxWriter : BaseEbxWriter
         using DataAccessor writer = new(data, true);
         foreach (IEbxInstance instance in _sortedInstances)
         {
-            AssetClassGuid guid = instance.GetInstanceGuid();
+            AssetClassGuid guid = instance.InstanceGuid;
 
             Type type = instance.GetType();
             int typeDescriptorRef = FindExistingType(type);
@@ -450,6 +450,12 @@ public sealed class EbxWriter : BaseEbxWriter
         int index = _boxedValues.Count;
         if (boxedValueRef.Value is not null)
         {
+            // TODO:
+            // Warning: Written by AI
+            // Verify against real RIFF EBX assets with boxed arrays:
+            // WriteTypeRef returns an array TypeGuids index for ObservableCollection<T>,
+            // but RiffEbx.EbxReader.ReadBoxedValueRef expects
+            // an element TypeDescriptorRef in EbxExtra.TypeDescriptorRef.
             EbxExtra boxedValue = new()
             {
                 Count = 1, Flags = tiPair.Flags, TypeDescriptorRef = tiPair.TypeDescriptorRef
@@ -493,9 +499,9 @@ public sealed class EbxWriter : BaseEbxWriter
 
         ushort typeIdx;
 
-        TypeFlags typeFlags = typeRef.InternalType!.GetFlags();
-        if (typeRef.InternalType is not TypeInfoAsset &&
-            (typeRef.Type!.IsAssignableTo(typeof(IPrimitive)) || typeRef.Type == PointerType))
+        TypeFlags typeFlags = typeRef.InternalType!.Flags;
+        if (typeRef.Type is { } type &&
+            (type.IsAssignableTo(typeof(IPrimitive)) || type == PointerType))
         {
             typeIdx = ushort.MaxValue;
             writer.WriteUInt32(typeFlags | 0x80000000);

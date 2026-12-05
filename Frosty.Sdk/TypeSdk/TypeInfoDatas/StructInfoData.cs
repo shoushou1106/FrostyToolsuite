@@ -1,124 +1,117 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class StructInfoData : TypeInfoData
+internal sealed class StructInfoData : TypeInfoData
 {
-    private List<FieldInfo> m_fieldInfos = new();
-    private long p_defaultValue;
+    private readonly List<FieldInfo> _fieldInfos = [];
+    private long _defaultValuePtr;
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Struct_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Struct_{_nameHash:x8}");
         }
 
         if (TypeInfo.Version > 2)
         {
-            reader.ReadLong();
-            reader.ReadLong();
+            _ = reader.ReadInt64();
+            _ = reader.ReadInt64();
             if (TypeInfo.Version > 3)
             {
-                reader.ReadLong();
-                reader.ReadLong();
+                _ = reader.ReadInt64();
+                _ = reader.ReadInt64();
                 if (TypeInfo.Version > 4)
                 {
-                    reader.ReadLong();
+                    _ = reader.ReadInt64();
                 }
             }
         }
 
-        p_defaultValue = reader.ReadLong();
-        long pFieldInfos = reader.ReadLong();
+        _defaultValuePtr = reader.ReadInt64();
+        long fieldInfosPtr = reader.ReadInt64();
 
-        reader.Position = pFieldInfos;
-        for (int i = 0; i < m_fieldCount; i++)
+        if (fieldInfosPtr != 0)
         {
-            m_fieldInfos.Add(new FieldInfo());
-            m_fieldInfos[i].Read(reader, m_nameHash, m_name);
+            reader.Position = fieldInfosPtr;
+            for (int i = 0; i < _fieldCount; i++)
+            {
+                FieldInfo field = new();
+                field.Read(reader, _nameHash, _name);
+                _fieldInfos.Add(field);
+            }
         }
     }
 
     public void ReadDefaultValues(MemoryReader reader)
     {
-        if (p_defaultValue == 0)
+        if (_defaultValuePtr == 0)
         {
             return;
         }
 
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            fieldInfo.ReadDefaultValue(reader, p_defaultValue);
+            fieldInfo.LoadDefaultValue(reader, _defaultValuePtr);
         }
     }
 
-    public string ReadDefaultValue(MemoryReader inReader)
+    public string ReadDefaultValue(MemoryReader reader)
     {
         StringBuilder sb = new();
-        sb.AppendLine("new()\n{");
+        sb.AppendLine("new()");
+        sb.AppendLine("{");
 
-        long curPos = inReader.Position;
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        long curPos = reader.Position;
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            string defaultValue = fieldInfo.ReadValue(inReader, curPos);
+            string defaultValue = fieldInfo.ReadValue(reader, curPos);
             if (!string.IsNullOrEmpty(defaultValue))
             {
-                sb.AppendLine($"{fieldInfo.GetName()} = {defaultValue},");
+                sb.AppendLine(
+                    CultureInfo.InvariantCulture,
+                    $"{EscapeIdentifier(fieldInfo.GetName())} = {defaultValue},");
             }
         }
 
         sb.Append('}');
-
+        
         return sb.ToString();
     }
 
     public override void CreateType(StringBuilder sb)
     {
-        if (m_name.Contains("::"))
-        {
-            // nested type
-            sb.AppendLine($"public partial struct {m_name[..m_name.IndexOf("::", StringComparison.Ordinal)]}");
-            sb.AppendLine("{");
-        }
-
         base.CreateType(sb);
 
         string name = CleanUpName();
-
-        sb.AppendLine($"public partial struct {name}");
-
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public partial struct {name}");
         sb.AppendLine("{");
 
-        m_fieldInfos.Sort();
-        for (int i = 0; i < m_fieldInfos.Count; i++)
+        _fieldInfos.Sort();
+        for (int i = 0; i < _fieldInfos.Count; i++)
         {
-            sb.AppendLine($"[{nameof(FieldIndexAttribute)}({i})]");
-            m_fieldInfos[i].CreateField(sb);
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(FieldIndexAttribute)}({i})]");
+            _fieldInfos[i].CreateField(sb);
         }
 
-        sb.AppendLine($"public {name}() {{}}");
-
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public {name}() {{}}");
         sb.AppendLine("}");
-
-        if (m_name.Contains("::"))
-        {
-            sb.AppendLine("}");
-        }
     }
 
     public override void UpdateName()
     {
         base.UpdateName();
 
-        foreach (FieldInfo fieldInfo in m_fieldInfos)
+        foreach (FieldInfo fieldInfo in _fieldInfos)
         {
-            fieldInfo.UpdateName(m_nameHash);
+            fieldInfo.UpdateName(_nameHash);
         }
     }
 }

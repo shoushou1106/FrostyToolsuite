@@ -18,10 +18,20 @@ namespace Frosty.Sdk.IO;
 ///     <c>/proc/&lt;pid&gt;/mem</c> on Linux.
 ///     Both need the same rights as attaching a debugger to that process.
 /// </summary>
-public sealed partial class MemoryReader(Process process) : IDisposable
+public sealed partial class MemoryReader : IDisposable
 {
+    private const int ScanChunkSize = 16 * 1024 * 1024;
+
+    private readonly Process _process;
+
     // Linux only, lazy load.
     private SafeFileHandle? _memoryHandle;
+
+    public MemoryReader(Process process)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        _process = process;
+    }
 
     public long Position { get; set; }
 
@@ -46,7 +56,7 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         return buffer[0];
     }
 
-    public short ReadShort(bool pad = true)
+    public short ReadInt16(bool pad = true)
     {
         if (pad)
         {
@@ -59,12 +69,12 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         return BinaryPrimitives.ReadInt16LittleEndian(buffer);
     }
 
-    public ushort ReadUShort(bool pad = true)
+    public ushort ReadUInt16(bool pad = true)
     {
-        return (ushort)ReadShort(pad);
+        return (ushort)ReadInt16(pad);
     }
 
-    public int ReadInt(bool pad = true)
+    public int ReadInt32(bool pad = true)
     {
         if (pad)
         {
@@ -77,12 +87,12 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         return BinaryPrimitives.ReadInt32LittleEndian(buffer);
     }
 
-    public uint ReadUInt(bool pad = true)
+    public uint ReadUInt32(bool pad = true)
     {
-        return (uint)ReadInt(pad);
+        return (uint)ReadInt32(pad);
     }
 
-    public long ReadLong(bool pad = true)
+    public long ReadInt64(bool pad = true)
     {
         if (pad)
         {
@@ -95,9 +105,9 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         return BinaryPrimitives.ReadInt64LittleEndian(buffer);
     }
 
-    public ulong ReadULong(bool pad = true)
+    public ulong ReadUInt64(bool pad = true)
     {
-        return (ulong)ReadLong(pad);
+        return (ulong)ReadInt64(pad);
     }
 
     public float ReadSingle(bool pad = true)
@@ -153,12 +163,12 @@ public sealed partial class MemoryReader(Process process) : IDisposable
     /// <remarks><b>Encoding:</b> UTF-8 (all languages).</remarks>
     public string ReadUtf8StringFromPointer(bool pad = true)
     {
-        if (pad)
+        long offset = ReadInt64(pad);
+        if (offset == 0)
         {
-            Pad(sizeof(long));
+            return string.Empty;
         }
 
-        long offset = ReadLong();
         long orig = Position;
         Position = offset;
 
@@ -187,7 +197,12 @@ public sealed partial class MemoryReader(Process process) : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pattern);
 
-        string[] parts = pattern.Trim().Split(' ');
+        string[] parts = pattern.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return nint.Zero;
+        }
+
         byte[] patternBytes = new byte[parts.Length];
         bool[] isWildcard = new bool[parts.Length];
         for (int i = 0; i < parts.Length; i++)
@@ -198,20 +213,44 @@ public sealed partial class MemoryReader(Process process) : IDisposable
                 : byte.Parse(parts[i], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         }
 
+        nuint overlap = (nuint)(patternBytes.Length - 1);
         byte[] buffer = [];
-        foreach ((nint address, int size) in GetRegions())
+        foreach ((nint regionAddress, nuint regionSize) in GetRegions())
         {
-            if (buffer.Length < size)
+            if (regionSize < (nuint)patternBytes.Length)
             {
-                buffer = GC.AllocateUninitializedArray<byte>(size);
+                continue;
             }
 
-            int bytesRead = ReadMemory(address, buffer.AsSpan(0, size));
-
-            int index = IndexOfPattern(buffer.AsSpan(0, bytesRead), patternBytes, isWildcard);
-            if (index != -1)
+            nuint offset = 0;
+            while (offset < regionSize)
             {
-                return address + index;
+                nuint remaining = regionSize - offset;
+                int toRead = (int)nuint.Min(remaining, ScanChunkSize);
+                if (buffer.Length < toRead)
+                {
+                    buffer = GC.AllocateUninitializedArray<byte>(toRead);
+                }
+
+                nint chunkAddress = regionAddress + (nint)offset;
+                int bytesRead = ReadMemory(chunkAddress, buffer.AsSpan(0, toRead));
+                if (bytesRead < patternBytes.Length)
+                {
+                    break;
+                }
+
+                int index = IndexOfPattern(buffer.AsSpan(0, bytesRead), patternBytes, isWildcard);
+                if (index != -1)
+                {
+                    return chunkAddress + index;
+                }
+
+                if ((nuint)bytesRead >= remaining)
+                {
+                    break;
+                }
+
+                offset += (nuint)bytesRead - overlap;
             }
         }
 
@@ -238,15 +277,15 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         return -1;
     }
 
-    private IEnumerable<(nint Address, int Size)> GetRegions()
+    private IEnumerable<(nint Address, nuint Size)> GetRegions()
     {
         if (OperatingSystem.IsWindows())
         {
-            nint currentAddress = process.MainModule?.BaseAddress ?? 0;
+            nint currentAddress = _process.MainModule?.BaseAddress ?? 0;
 
             while (true)
             {
-                if (NativeMethods.VirtualQueryEx(process.SafeHandle, currentAddress,
+                if (NativeMethods.VirtualQueryEx(_process.SafeHandle, currentAddress,
                         out MemoryBasicInformation64 region, (nuint)Unsafe.SizeOf<MemoryBasicInformation64>()) == 0)
                 {
                     int error = Marshal.GetLastPInvokeError();
@@ -262,7 +301,7 @@ public sealed partial class MemoryReader(Process process) : IDisposable
                     region.Protect != ProtectionType.NoAccess &&
                     !region.Protect.HasFlag(ProtectionType.Guard))
                 {
-                    yield return (currentAddress, (int)region.RegionSize);
+                    yield return (currentAddress, region.RegionSize);
                 }
 
                 currentAddress = (nint)region.BaseAddress + (nint)region.RegionSize;
@@ -271,14 +310,14 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         else if (OperatingSystem.IsLinux())
         {
             foreach (string region in File.ReadLines(
-                         string.Create(CultureInfo.InvariantCulture, $"/proc/{process.Id}/maps")))
+                         string.Create(CultureInfo.InvariantCulture, $"/proc/{_process.Id}/maps")))
             {
-                string[] columns = region.Split(' ');
+                string[] columns = region.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 string range = columns[0];
                 int separator = range.IndexOf('-', StringComparison.Ordinal);
-                nint start = nint.Parse(range.AsSpan(0, separator), NumberStyles.HexNumber,
+                nuint start = nuint.Parse(range.AsSpan(0, separator), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture);
-                nint end = nint.Parse(range.AsSpan(separator + 1), NumberStyles.HexNumber,
+                nuint end = nuint.Parse(range.AsSpan(separator + 1), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture);
 
                 string permissions = columns[1];
@@ -289,7 +328,7 @@ public sealed partial class MemoryReader(Process process) : IDisposable
                     continue;
                 }
 
-                yield return (start, (int)(end - start));
+                yield return ((nint)start, end - start);
             }
         }
         else
@@ -302,7 +341,7 @@ public sealed partial class MemoryReader(Process process) : IDisposable
     {
         if (OperatingSystem.IsWindows())
         {
-            if (!NativeMethods.ReadProcessMemory(process.SafeHandle, address, data, (nuint)data.Length,
+            if (!NativeMethods.ReadProcessMemory(_process.SafeHandle, address, data, (nuint)data.Length,
                     out nuint bytesRead))
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -317,7 +356,7 @@ public sealed partial class MemoryReader(Process process) : IDisposable
         }
 
         _memoryHandle ??= File.OpenHandle(
-            string.Create(CultureInfo.InvariantCulture, $"/proc/{process.Id}/mem"), FileMode.Open, FileAccess.Read,
+            string.Create(CultureInfo.InvariantCulture, $"/proc/{_process.Id}/mem"), FileMode.Open, FileAccess.Read,
             FileShare.ReadWrite);
         return RandomAccess.Read(_memoryHandle, data, address);
     }
@@ -340,11 +379,20 @@ public sealed partial class MemoryReader(Process process) : IDisposable
     }
 
     [StructLayout(LayoutKind.Explicit, Size = 48)]
-    private readonly record struct MemoryBasicInformation64(
-        [field: FieldOffset(0x0)] long BaseAddress,
-        [field: FieldOffset(0x18)] nuint RegionSize,
-        [field: FieldOffset(0x20)] AllocationType State,
-        [field: FieldOffset(0x24)] ProtectionType Protect);
+    private readonly struct MemoryBasicInformation64
+    {
+        [FieldOffset(0x0)]
+        internal readonly long BaseAddress;
+
+        [FieldOffset(0x18)]
+        internal readonly nuint RegionSize;
+
+        [FieldOffset(0x20)]
+        internal readonly AllocationType State;
+
+        [FieldOffset(0x24)]
+        internal readonly ProtectionType Protect;
+    }
 
     private static partial class NativeMethods
     {

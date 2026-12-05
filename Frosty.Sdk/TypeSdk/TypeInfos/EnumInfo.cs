@@ -1,16 +1,9 @@
-﻿using Frosty.Sdk.IO;
+using Frosty.Sdk.IO;
 using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfos;
 
-internal class EnumInfo : TypeInfo
+internal sealed class EnumInfo(EnumInfoData data) : TypeInfo(data)
 {
-    public EnumInfo(EnumInfoData data)
-        : base(data)
-    {
-    }
-    public override string ReadDefaultValue(MemoryReader reader)
-    {
-        return (m_data as EnumInfoData)?.ReadDefaultValue(reader) ?? string.Empty;
-    }
+    public override string ReadDefaultValue(MemoryReader reader) => ((EnumInfoData)_data).ReadDefaultValue(reader);
 }

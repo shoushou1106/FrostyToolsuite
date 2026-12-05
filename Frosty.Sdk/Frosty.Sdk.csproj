@@ -2,18 +2,14 @@
 
   <PropertyGroup>
     <Title>Frosty SDK</Title>
-    <Description>A library to access data from Frostbite game.</Description>
+    <Description>A library to access data from Frostbite games.</Description>
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Remove with TypeSdkGenerator modernize -->
+    <!-- Required by LibraryImport -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-
-  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-    <DefineConstants>TRACE;FROSTY_DEVELOPER;EBX_TYPE_SDK_DEBUG</DefineConstants>
-  </PropertyGroup>
-
+  
   <ItemGroup>
     <PackageReference Include="K4os.Compression.LZ4"/>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
@@ -22,9 +18,11 @@
 
   <ItemGroup>
     <Compile Remove="TypeSdk/Meta/**/*.cs"/>
-    <Content Include="TypeSdk/Meta/**/*.cs"
-             Link="TypeSdkMeta/%(RecursiveDir)%(Filename)%(Extension)"
-             CopyToOutputDirectory="PreserveNewest"/>
+    <EmbeddedResource Include="TypeSdk/Meta/**/*.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frosty.Sdk.Tests"/>
   </ItemGroup>
 
 </Project>

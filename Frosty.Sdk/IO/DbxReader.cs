@@ -9,6 +9,7 @@ using Frosty.Sdk.Attributes;
 using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO.Ebx;
+using Frosty.Sdk.TypeSdk;
 
 using Microsoft.Extensions.Logging;
 
@@ -193,7 +194,7 @@ public sealed class DbxReader
         (isExported ? instGuid : Guid.Empty,
             ++_internalId);
 
-        obj.SetInstanceGuid(assetGuid);
+        obj.InstanceGuid = assetGuid;
         _guidToObjAndXmlNode.Add(instGuid, (obj, node));
         _guidToRefCount.Add(instGuid, 0);
     }
@@ -308,7 +309,7 @@ public sealed class DbxReader
                         IType? valueType = typeName == "PointerRef"
                             ? new SdkType(typeof(PointerRef))
                             : TypeLibrary.GetType(typeName);
-                        if (valueType is not SdkType)
+                        if (valueType is not SdkType sdkType)
                         {
                             break;
                         }
@@ -324,12 +325,18 @@ public sealed class DbxReader
                             {
                                 "complex" => ReadStruct(arrayElementType, node.FirstChild),
                                 "array" => ReadArray(node.FirstChild),
-                                _ => GetValueFromString(valueType.Type, node.InnerText,
-                                    valueType.GetFlags().GetTypeEnum())
+                                _ => GetValueFromString(sdkType.Type, node.InnerText,
+                                    sdkType.Flags.GetTypeEnum())
                             };
                         }
 
-                        boxed = new BoxedValueRef(value, valueType.GetFlags());
+                        // TODO:
+                        // Warning: Written by AI
+                        // Verify boxed array TypeFlags on 2016-2017 Legacy EBX games
+                        // (FrostbiteVersion >= 2016 with EbxVersion < 6) that:
+                        // LegacyEbx.EbxWriter expects TypeEnum.Array,
+                        // but SdkType.Flags and RIFF EBX use (elementTypeEnum, CategoryEnum.Array).
+                        boxed = new BoxedValueRef(value, sdkType.Flags);
                     }
                     else
                     {

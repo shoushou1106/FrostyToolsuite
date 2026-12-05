@@ -1,31 +1,38 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
 using Frosty.Sdk.TypeSdk.TypeInfoDatas;
 using Frosty.Sdk.TypeSdk.TypeInfos;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Sdk.TypeSdk;
 
 internal class TypeInfoData
 {
+    private static Dictionary<long, TypeInfo>? s_structLookupSource;
+    private static HashSet<(string NameSpace, string RawName)>? s_structNames;
+
     public long TypeInfoPtr { get; set; }
 
-    protected string m_name = string.Empty;
-    protected uint m_nameHash;
-    protected TypeFlags m_flags;
-    protected ushort m_size;
-    protected Guid m_guid;
-    protected string m_nameSpace = string.Empty;
-    protected long p_arrayInfo;
-    protected byte m_alignment;
-    protected ushort m_fieldCount;
-    protected uint m_signature;
+    internal string NameSpace => _nameSpace;
+    internal string RawName => _name;
+
+    protected string _name = string.Empty;
+    protected uint _nameHash;
+    protected TypeFlags _flags;
+    protected ushort _size;
+    protected Guid _guid;
+    protected string _nameSpace = string.Empty;
+    protected long _arrayInfoPtr;
+    protected byte _alignment;
+    protected ushort _fieldCount;
+    protected uint _signature;
 
     public static TypeInfoData ReadTypeInfoData(MemoryReader reader)
     {
-        TypeInfoData retVal;
         string name = string.Empty;
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
@@ -35,22 +42,22 @@ internal class TypeInfoData
         uint nameHash = uint.MaxValue;
         if (TypeInfo.Version > 4)
         {
-            nameHash = reader.ReadUInt();
+            nameHash = reader.ReadUInt32();
 
             if (ProfilesLibrary.HasStrippedTypeNames && !Strings.HasStrings)
             {
-                Strings.TypeHashes!.Add(nameHash);
-                Strings.TypeMapping!.Add(nameHash, string.Empty);
+                Strings.TypeMapping.TryAdd(nameHash, string.Empty);
             }
         }
 
         if (!ProfilesLibrary.HasStrippedTypeNames)
         {
-            Strings.TypeNames!.Add(name);
+            Strings.TypeNames.Add(name);
         }
 
-        TypeFlags flags = reader.ReadUShort();
+        TypeFlags flags = reader.ReadUInt16();
 
+        TypeInfoData retVal;
         switch (flags.GetTypeEnum())
         {
             case TypeFlags.TypeEnum.Struct:
@@ -96,148 +103,220 @@ internal class TypeInfoData
             case TypeFlags.TypeEnum.BoxedValueRef:
                 retVal = new PrimitiveInfoData();
                 break;
-
             default:
                 retVal = new TypeInfoData();
-                FrostyLogger.Logger.LogWarning($"Type not implemented: {flags.GetTypeEnum()}");
+                FrostyLogger.Logger.LogWarning("Type not implemented: {Type}", flags.GetTypeEnum());
                 break;
         }
 
-        if (ProfilesLibrary.HasStrippedTypeNames && Strings.HasStrings && Strings.TypeMapping!.TryGetValue(nameHash, out string? resolvedName))
+        if (ProfilesLibrary.HasStrippedTypeNames
+            && Strings.HasStrings
+            && Strings.TypeMapping.TryGetValue(nameHash, out string? resolvedName))
         {
             name = resolvedName;
         }
 
-        retVal.m_name = name;
-        retVal.m_nameHash = nameHash;
-        retVal.m_flags = flags;
+        retVal._name = name;
+        retVal._nameHash = nameHash;
+        retVal._flags = flags;
 
         retVal.Read(reader);
-
         return retVal;
     }
 
-    public virtual void Read(MemoryReader reader)
+    protected virtual void Read(MemoryReader reader)
     {
-        m_size = reader.ReadUShort();
+        _size = reader.ReadUInt16();
 
         if (TypeInfo.Version > 4)
         {
-            m_guid = reader.ReadGuid();
+            _guid = reader.ReadGuid();
         }
 
-        long nameSpaceOffset = reader.ReadLong();
-        long curPos = reader.Position;
-        reader.Position = nameSpaceOffset;
-        m_nameSpace = reader.ReadUtf8StringFromPointer();
-        reader.Position = curPos;
+        long nameSpaceOffset = reader.ReadInt64();
+        if (nameSpaceOffset != 0)
+        {
+            long curPos = reader.Position;
+            reader.Position = nameSpaceOffset;
+            _nameSpace = reader.ReadUtf8StringFromPointer();
+            reader.Position = curPos;
+        }
 
         if (TypeInfo.Version > 2)
         {
-            p_arrayInfo = reader.ReadLong();
+            _arrayInfoPtr = reader.ReadInt64();
         }
 
-        m_alignment = reader.ReadByte();
-        m_fieldCount = TypeInfo.Version > 1 ? reader.ReadUShort() : reader.ReadByte();
+        _alignment = reader.ReadByte();
+        _fieldCount = TypeInfo.Version > 1 ? reader.ReadUInt16() : reader.ReadByte();
         if (TypeInfo.Version > 5)
         {
-            m_signature = reader.ReadUInt();
+            _signature = reader.ReadUInt32();
         }
     }
 
-    public void SetGuid(Guid guid) => m_guid = guid;
+    public void SetGuid(Guid guid) => _guid = guid;
 
-    public string GetName() => m_name;
-
-    public TypeFlags GetFlags() => m_flags;
-    public ushort GetSize() => m_size;
+    public TypeFlags GetFlags() => _flags;
 
     public void CreateNamespace(StringBuilder sb)
     {
-        sb.AppendLine($"namespace Frostbite.{m_nameSpace}");
+        if (string.IsNullOrEmpty(_nameSpace))
+        {
+            sb.AppendLine("namespace Frostbite");
+        }
+        else
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"namespace Frostbite.{_nameSpace}");
+        }
+
         sb.AppendLine("{");
+    }
+
+    public int WriteOuterTypesOpen(StringBuilder sb)
+    {
+        if (!_name.Contains("::", StringComparison.Ordinal))
+        {
+            return 0;
+        }
+
+        string[] segments = _name.Split("::");
+        int outerCount = segments.Length - 1;
+        for (int i = 0; i < outerCount; i++)
+        {
+            string outerRawName = string.Join("::", segments.AsSpan(0, i + 1));
+            string typeKeyword = IsStructContainer(_nameSpace, outerRawName) ? "struct" : "class";
+            sb.AppendLine(CultureInfo.InvariantCulture, $"public partial {typeKeyword} {SanitizeSegment(segments[i])}");
+            sb.AppendLine("{");
+        }
+
+        return outerCount;
+    }
+
+    public static void WriteOuterTypesClose(StringBuilder sb, int outerCount)
+    {
+        for (int i = 0; i < outerCount; i++)
+        {
+            sb.AppendLine("}");
+        }
     }
 
     public virtual void CreateType(StringBuilder sb)
     {
-        sb.AppendLine($"[{nameof(TypeOffsetAttribute)}({TypeInfoPtr})]");
-        sb.AppendLine($"[{nameof(EbxTypeMetaAttribute)}({(ushort)m_flags}, {m_alignment}, {m_size})]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(TypeOffsetAttribute)}(0x{TypeInfoPtr:X})]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(EbxTypeMetaAttribute)}({(ushort)_flags}, {_alignment}, {_size})]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(DisplayNameAttribute)}({SymbolDisplay.FormatLiteral(_name, quote: true)})]");
 
-        sb.AppendLine($"[{nameof(DisplayNameAttribute)}(\"{m_name}\")]");
-
-        if (m_nameHash != uint.MaxValue)
+        if (_nameHash != uint.MaxValue)
         {
-            sb.AppendLine($"[{nameof(NameHashAttribute)}({m_nameHash})]");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(NameHashAttribute)}({_nameHash})]");
         }
 
-        if (!m_guid.Equals(Guid.Empty))
+        if (!_guid.Equals(Guid.Empty))
         {
-            sb.AppendLine($"[{nameof(GuidAttribute)}(\"{m_guid}\")]");
-        }
-        if (m_signature != 0)
-        {
-            sb.AppendLine($"[{nameof(SignatureAttribute)}({m_signature})]");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(GuidAttribute)}(\"{_guid}\")]");
         }
 
-        if (TypeInfo.TypeInfoMapping!.TryGetValue(p_arrayInfo, out TypeInfo? value))
+        if (_signature != 0)
         {
-            ArrayInfo arrayInfo = (value as ArrayInfo)!;
-            arrayInfo.CreateType(sb);
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(SignatureAttribute)}({_signature})]");
+        }
+
+        if (_arrayInfoPtr != 0
+            && TypeInfo.TypeInfoMapping!.TryGetValue(_arrayInfoPtr, out TypeInfo? value)
+            && value is ArrayInfo arrayInfo)
+        {
+            arrayInfo.CreateArrayAttributes(sb);
         }
     }
 
-    public string CleanUpName() => CleanUpString(m_name);
+    public string CleanUpName() => CleanUpString(_name);
 
-    public string CleanUpString(string name)
+    internal static string EscapeIdentifier(string identifier)
+        => SyntaxFacts.GetKeywordKind(identifier) != SyntaxKind.None
+            ? string.Create(CultureInfo.InvariantCulture, $"@{identifier}")
+            : identifier;
+
+    internal static void ResetStructLookupCache()
     {
-        if (name == "char")
+        s_structLookupSource = null;
+        s_structNames = null;
+    }
+
+    protected static string CleanUpString(string name)
+    {
+        int lastSeparator = name.LastIndexOf("::", StringComparison.Ordinal);
+        string leaf = lastSeparator >= 0 ? name[(lastSeparator + 2)..] : name;
+        return SanitizeSegment(leaf);
+    }
+
+    public void SetArrayInfoPtr(long arrayInfoPtr) => _arrayInfoPtr = arrayInfoPtr;
+
+    public string GetFullName()
+    {
+        string qualifiedType = _name.Contains("::", StringComparison.Ordinal)
+            ? string.Join('.', Array.ConvertAll(_name.Split("::"), SanitizeSegment))
+            : SanitizeSegment(_name);
+
+        return string.IsNullOrEmpty(_nameSpace)
+            ? string.Create(CultureInfo.InvariantCulture, $"global::Frostbite.{qualifiedType}")
+            : string.Create(CultureInfo.InvariantCulture, $"global::Frostbite.{_nameSpace}.{qualifiedType}");
+    }
+
+    private static string SanitizeSegment(string segment)
+    {
+        if (segment == "char")
         {
             return "Char";
         }
 
-        if (name.Contains("::"))
-        {
-            return name[(name.IndexOf("::", StringComparison.Ordinal) + 2)..];
-        }
+        // Delegate/function syntax
+        string cleaned = segment
+            .Replace("(", "_", StringComparison.Ordinal)
+            .Replace(" ", "_", StringComparison.Ordinal)
+            .Replace(")", string.Empty, StringComparison.Ordinal)
+            .Replace("[]", "_Array", StringComparison.Ordinal)
+            .Replace(",", "_", StringComparison.Ordinal)
+            .Replace(':', '_')
+            .Replace('<', '_')
+            .Replace('>', '_');
 
-        // delegate/function stuff
-        name = name.Replace("(", "_").Replace(" ", "_").Replace(")", string.Empty).Replace("[]", "_Array")
-            .Replace(",", "_");
-        return name.Replace(':', '_').Replace("<", "_").Replace(">", "_");
+        return EscapeIdentifier(cleaned);
     }
 
-    public void SetArrayInfoPtr(long inArrayInfoPtr)
+    private static bool IsStructContainer(string nameSpace, string rawOuterName)
     {
-        p_arrayInfo = inArrayInfoPtr;
-    }
-
-    public string GetFullName()
-    {
-        string name = m_name;
-        if (name == "char")
+        Dictionary<long, TypeInfo>? mapping = TypeInfo.TypeInfoMapping;
+        if (mapping is null)
         {
-            name = "Char";
+            return false;
         }
 
-        if (name.Contains("::"))
+        if (!ReferenceEquals(s_structLookupSource, mapping) || s_structNames is null)
         {
-            name = name.Replace("::", ".");
+            HashSet<(string NameSpace, string RawName)> structNames = [];
+            foreach (TypeInfo info in mapping.Values)
+            {
+                if (info is StructInfo)
+                {
+                    structNames.Add((info.Data.NameSpace, info.Data.RawName));
+                }
+            }
+
+            s_structNames = structNames;
+            s_structLookupSource = mapping;
         }
 
-        // delegate/function stuff
-        name = name.Replace("(", "_").Replace(" ", "_").Replace(")", string.Empty).Replace("[]", "_Array")
-            .Replace(",", "_");
-
-        name = name.Replace(':', '_').Replace("<", "_").Replace(">", "_");
-
-        return $"Frostbite.{m_nameSpace}.{name}";
+        return s_structNames.Contains((nameSpace, rawOuterName));
     }
 
     public virtual void UpdateName()
     {
-        if (ProfilesLibrary.HasStrippedTypeNames && Strings.HasStrings && Strings.TypeMapping!.TryGetValue(m_nameHash, out string? resolvedName))
+        if (ProfilesLibrary.HasStrippedTypeNames
+            && Strings.HasStrings
+            && Strings.TypeMapping.TryGetValue(_nameHash, out string? resolvedName))
         {
-            m_name = resolvedName;
+            _name = resolvedName;
         }
     }
 }

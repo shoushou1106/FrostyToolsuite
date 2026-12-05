@@ -1,32 +1,37 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class DelegateInfoData : TypeInfoData
+internal sealed class DelegateInfoData : TypeInfoData
 {
-    private List<ParameterInfo> m_parameterInfos = new();
+    private readonly List<ParameterInfo> _parameterInfos = [];
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Delegate_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Delegate_{_nameHash:x8}");
         }
 
-        long pParameterInfos = reader.ReadLong();
-
-        reader.Position = pParameterInfos;
-        for (int i = 0; i < m_fieldCount; i++)
+        long parameterInfosPtr = reader.ReadInt64();
+        if (parameterInfosPtr == 0)
         {
-            m_parameterInfos.Add(new ParameterInfo());
-            m_parameterInfos[i].Read(reader);
+            return;
+        }
+
+        reader.Position = parameterInfosPtr;
+        for (int i = 0; i < _fieldCount; i++)
+        {
+            ParameterInfo parameter = new();
+            parameter.Read(reader);
+            _parameterInfos.Add(parameter);
         }
     }
 
@@ -34,63 +39,26 @@ internal class DelegateInfoData : TypeInfoData
     {
         base.CreateType(sb);
 
-        StringBuilder argumentTypes = new();
-
-        foreach (ParameterInfo parameterInfo in m_parameterInfos)
-        {
-            TypeInfo type = parameterInfo.GetTypeInfo();
-
-            string typeName = type.GetName();
-
-            if (type is ArrayInfo array)
-            {
-                typeName = $"ObservableCollection<{array.GetTypeInfo().GetName()}>";
-            }
-
-            switch (parameterInfo.GetParameterType())
-            {
-                case 0:
-                case 1:
-                    argumentTypes.Append($", \"{typeName}\"");
-                    break;
-                case 2:
-                case 3:
-                    argumentTypes.Append($", \"{typeName}*\"");
-                    break;
-            }
-        }
-
-        string arguments = argumentTypes.ToString();
-        if (arguments.Length > 0)
-        {
-            arguments = arguments.Remove(0, 2);
-        }
-
+        string arguments = ParameterInfo.FormatFunctionArguments(_parameterInfos);
         string cleanName = CleanUpName();
-        sb.AppendLine($$"""
+        sb.AppendLine(CultureInfo.InvariantCulture, $$"""
                         [{{nameof(FunctionAttribute)}}({{arguments}})]
-                        public struct {{cleanName}} : {{nameof(IDelegate)}}, IEquatable<{{cleanName}}>
+                        public struct {{cleanName}} : global::Frosty.Sdk.Interfaces.{{nameof(IDelegate)}}, global::System.IEquatable<{{cleanName}}>
                         {
-                            public IType? {{nameof(IDelegate.FunctionType)}} { get; set; }
+                            public global::Frosty.Sdk.Interfaces.IType? {{nameof(IDelegate.FunctionType)}} { get; set; }
 
-                            public override bool Equals(object? obj)
+                            public override bool Equals(object? obj) => obj is {{cleanName}} other && Equals(other);
+
+                            public bool Equals({{cleanName}} other)
                             {
-                                if (obj is not {{cleanName}} b)
-                                {
-                                    return false;
-                                }
-
-                                return Equals(b);
+                                return global::System.Collections.Generic.EqualityComparer<global::Frosty.Sdk.Interfaces.IType?>.Default.Equals(
+                                    {{nameof(IDelegate.FunctionType)}},
+                                    other.{{nameof(IDelegate.FunctionType)}});
                             }
 
-                            public bool Equals({{cleanName}} b)
-                            {
-                                return {{nameof(IDelegate.FunctionType)}} == b.{{nameof(IDelegate.FunctionType)}};
-                            }
+                            public static bool operator ==({{cleanName}} left, {{cleanName}} right) => left.Equals(right);
 
-                            public static bool operator ==({{cleanName}} a, object b) => a.Equals(b);
-
-                            public static bool operator !=({{cleanName}} a, object b) => !a.Equals(b);
+                            public static bool operator !=({{cleanName}} left, {{cleanName}} right) => !left.Equals(right);
 
                             public override int GetHashCode()
                             {

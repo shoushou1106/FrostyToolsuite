@@ -8,6 +8,7 @@ using Frosty.Sdk.Managers.Infos;
 using Frosty.Sdk.Managers.Loaders;
 using Frosty.Sdk.Managers.Patch;
 using Frosty.Sdk.Resources;
+using Frosty.Sdk.TypeSdk;
 using Frosty.Sdk.Utils;
 using Microsoft.Extensions.Logging;
 
@@ -540,7 +541,7 @@ public static class AssetManager
                 {
                     s_ebxGuidMapping.Add(entry.Guid, entry);
 
-                    if (TypeLibrary.IsSubClassOf(entry.Type, "TypeInfoAsset"))
+                    if (TypeLibrary.IsSameOrSubclassOf(entry.Type, "TypeInfoAsset"))
                     {
                         EbxPartition asset = reader.ReadPartition<EbxPartition>();
                         TypeLibrary.AddTypeInfoAsset(asset.PrimaryInstanceGuid, asset.PrimaryInstance);
@@ -550,8 +551,8 @@ public static class AssetManager
 
             // Manifest AssetLoader has stripped the bundle names, so we need to figure out the ui bundles, since the ebx are not in the bundle with the same name
             if (FileSystemManager.BundleFormat == BundleFormat.SuperBundleManifest &&
-                (TypeLibrary.IsSubClassOf(entry.Type, "UIItemDescriptionAsset") ||
-                 TypeLibrary.IsSubClassOf(entry.Type, "UIMetaDataAsset")))
+                (TypeLibrary.IsSameOrSubclassOf(entry.Type, "UIItemDescriptionAsset") ||
+                 TypeLibrary.IsSameOrSubclassOf(entry.Type, "UIMetaDataAsset")))
             {
                 string name = $"{FileSystemManager.GamePlatform}/{entry.Name}_bundle";
                 string hash = Fnv1.HashString(name, true).ToString("X8");

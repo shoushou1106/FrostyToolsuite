@@ -1,49 +1,53 @@
-﻿using System.Text;
+using System.Globalization;
+using System.Text;
 
 using Frosty.Sdk.Attributes;
 using Frosty.Sdk.IO;
-using Frosty.Sdk.TypeSdk.TypeInfos;
 
 namespace Frosty.Sdk.TypeSdk.TypeInfoDatas;
 
-internal class FunctionInfoData : TypeInfoData
+internal sealed class FunctionInfoData : TypeInfoData
 {
-    private enum Modifier
-    {
-        None,
-        Virtual,
-        Override
-    }
+    // Not used, commented out to save performance.
+    // private enum Modifier
+    // {
+    //     None,
+    //     Virtual,
+    //     Override
+    // }
 
-    private List<ParameterInfo> m_parameterInfos = new();
-    private Modifier m_modifier;
+    private readonly List<ParameterInfo> _parameterInfos = [];
+    // private Modifier _modifier;
 
-    public override void Read(MemoryReader reader)
+    protected override void Read(MemoryReader reader)
     {
         base.Read(reader);
 
-        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(m_name))
+        if (ProfilesLibrary.HasStrippedTypeNames && string.IsNullOrEmpty(_name))
         {
-            m_name = $"Function_{m_nameHash:x8}";
+            _name = string.Create(CultureInfo.InvariantCulture, $"Function_{_nameHash:x8}");
         }
 
-        reader.ReadLong();
-        reader.ReadLong();
-        reader.ReadLong();
+        _ = reader.ReadInt64();
+        _ = reader.ReadInt64();
+        _ = reader.ReadInt64();
         if (TypeInfo.Version > 3)
         {
-            reader.ReadLong();
-            reader.ReadLong();
+            _ = reader.ReadInt64();
+            _ = reader.ReadInt64();
         }
 
-        long pParameterInfos = reader.ReadLong();
-        m_modifier = (Modifier)reader.ReadInt();
-
-        reader.Position = pParameterInfos;
-        for (int i = 0; i < m_fieldCount; i++)
+        long parameterInfosPtr = reader.ReadInt64();
+        // _modifier = (Modifier)reader.ReadInt32();
+        if (parameterInfosPtr != 0)
         {
-            m_parameterInfos.Add(new ParameterInfo());
-            m_parameterInfos[i].Read(reader);
+            reader.Position = parameterInfosPtr;
+            for (int i = 0; i < _fieldCount; i++)
+            {
+                ParameterInfo parameter = new();
+                parameter.Read(reader);
+                _parameterInfos.Add(parameter);
+            }
         }
     }
 
@@ -51,40 +55,9 @@ internal class FunctionInfoData : TypeInfoData
     {
         base.CreateType(sb);
 
-        StringBuilder argumentTypes = new();
-
-        foreach (ParameterInfo parameterInfo in m_parameterInfos)
-        {
-            TypeInfo type = parameterInfo.GetTypeInfo();
-
-            string typeName = type.GetName();
-
-            if (type is ArrayInfo array)
-            {
-                typeName = $"ObservableCollection<{array.GetTypeInfo().GetName()}>";
-            }
-
-            switch (parameterInfo.GetParameterType())
-            {
-                case 0:
-                case 1:
-                    argumentTypes.Append($", \"{typeName}\"");
-                    break;
-                case 2:
-                case 3:
-                    argumentTypes.Append($", \"{typeName}*\"");
-                    break;
-            }
-        }
-
-        string arguments = argumentTypes.ToString();
-        if (arguments.Length > 0)
-        {
-            arguments = arguments.Remove(0, 2);
-        }
-
-        sb.AppendLine($"[{nameof(FunctionAttribute)}({arguments})]");
-        sb.AppendLine($"public readonly struct {CleanUpName()}");
+        string arguments = ParameterInfo.FormatFunctionArguments(_parameterInfos);
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[{nameof(FunctionAttribute)}({arguments})]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public readonly struct {CleanUpName()}");
         sb.AppendLine("{}");
     }
 }

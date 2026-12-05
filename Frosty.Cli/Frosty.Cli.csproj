@@ -2,11 +2,7 @@
   <PropertyGroup>
     <Title>Frosty CLI</Title>
     <Description>A command line application to create, update and apply mods.</Description>
-  </PropertyGroup>
-
-  <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <PublishSingleFile>true</PublishSingleFile>
   </PropertyGroup>
 
   <ItemGroup>

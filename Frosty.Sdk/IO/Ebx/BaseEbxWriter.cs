@@ -7,6 +7,7 @@ using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.IO.RiffEbx;
 using Frosty.Sdk.Managers;
+using Frosty.Sdk.TypeSdk;
 using Frosty.Sdk.Utils;
 
 namespace Frosty.Sdk.IO.Ebx;
@@ -17,7 +18,7 @@ public abstract class BaseEbxWriter(DataAccessor accessor)
     private protected const string CollectionName = "ObservableCollection`1";
 
     private protected static readonly Type PointerType = typeof(PointerRef);
-    private protected static readonly Type DataContainerType = TypeLibrary.GetType("DataContainer")!.Type;
+    private protected static readonly Type DataContainerType = TypeLibrary.GetType("DataContainer")!.Type!;
 
     private protected static readonly Type? BoxedValueRefType = TypeLibrary.GetType("BoxedValueRef")?.Type;
     private protected readonly DataAccessor _accessor = accessor;
@@ -54,7 +55,7 @@ public abstract class BaseEbxWriter(DataAccessor accessor)
 
         foreach (IEbxInstance instance in partition.InternalInstances)
         {
-            if (instance.GetInstanceGuid().IsExported)
+            if (instance.InstanceGuid.IsExported)
             {
                 exportedInstances.Add(instance);
             }
@@ -69,8 +70,8 @@ public abstract class BaseEbxWriter(DataAccessor accessor)
         Guid primaryInstanceGuid = partition.PrimaryInstanceGuid;
         exportedInstances.Sort((a, b) =>
         {
-            Guid guidA = a.GetInstanceGuid().ExportedGuid;
-            Guid guidB = b.GetInstanceGuid().ExportedGuid;
+            Guid guidA = a.InstanceGuid.ExportedGuid;
+            Guid guidB = b.InstanceGuid.ExportedGuid;
             bool isPrimaryA = guidA == primaryInstanceGuid;
             bool isPrimaryB = guidB == primaryInstanceGuid;
 
@@ -260,6 +261,8 @@ public abstract class BaseEbxWriter(DataAccessor accessor)
 
     protected int FindExistingType(Type type)
     {
+        ArgumentNullException.ThrowIfNull(type);
+
         uint hash = _useSharedTypeDescriptors ? type.GetNameHash() : (uint)Fnv1.HashString(type.GetName());
 
         return _typeToDescriptor.GetValueOrDefault(hash, -1);

@@ -8,6 +8,7 @@ using Frosty.Sdk.Ebx;
 using Frosty.Sdk.Interfaces;
 using Frosty.Sdk.Managers;
 using Frosty.Sdk.Managers.Entries;
+using Frosty.Sdk.TypeSdk;
 using Frosty.Sdk.Utils;
 
 using static Frosty.Sdk.TypeSdk.TypeFlags;
@@ -102,7 +103,7 @@ public sealed class DbxWriter : IDisposable
         Type ebxType = instance.GetType();
 
         _xmlWriter.WriteStartElement("instance");
-        AssetClassGuid guid = instance.GetInstanceGuid();
+        AssetClassGuid guid = instance.InstanceGuid;
         _xmlWriter.WriteAttributeString("guid", guid.ToString());
         _xmlWriter.WriteAttributeString("type",
             string.Create(CultureInfo.InvariantCulture, $"{ebxType.Namespace}.{ebxType.GetName()}"));
@@ -385,7 +386,7 @@ public sealed class DbxWriter : IDisposable
         {
             case PointerRefType.Internal:
                 {
-                    _xmlWriter.WriteAttributeString("ref", value.Internal!.GetInstanceGuid().ToString());
+                    _xmlWriter.WriteAttributeString("ref", value.Internal!.InstanceGuid.ToString());
                     break;
                 }
             case PointerRefType.External:

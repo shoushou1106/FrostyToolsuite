@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using Frosty.Sdk;
 using Frosty.Sdk.IO;
 using Frosty.Sdk.Managers;
+using Frosty.Sdk.TypeSdk;
 using FrostyEditor.Utils;
 using FrostyEditor.Windows;
 
