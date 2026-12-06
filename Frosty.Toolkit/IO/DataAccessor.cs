@@ -6,7 +6,7 @@ using System.Text;
 
 using Frosty.Data.Utils;
 
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.IO;
 
 /// <summary>
 ///     Reads and writes Frostbite data on top of a <see cref="Stream" />: numbers in either <see cref="Endian" />,

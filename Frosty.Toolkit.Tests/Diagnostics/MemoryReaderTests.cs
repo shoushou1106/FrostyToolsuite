@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 
 using Frosty.Data.IO;
 
-namespace Frosty.Data.Tests.IO;
+namespace Frosty.Toolkit.Tests.Diagnostics;
 
 /// <summary>
 ///     Tests for <see cref="MemoryReader" />, reading the test process's own memory (no extra rights needed).

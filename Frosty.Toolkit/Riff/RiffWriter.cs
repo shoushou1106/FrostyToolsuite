@@ -1,4 +1,4 @@
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.Riff;
 
 /// <summary>
 ///     Writes a RIFF file chunk by chunk, then <see cref="Fixup" /> writes the size into the header.

@@ -1,4 +1,4 @@
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.IO;
 
 public enum Endian
 {

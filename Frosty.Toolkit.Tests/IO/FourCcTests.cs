@@ -1,6 +1,6 @@
 using Frosty.Data.IO;
 
-namespace Frosty.Data.Tests.IO;
+namespace Frosty.Toolkit.Tests.IO;
 
 /// <summary>
 ///     Tests for <see cref="FourCc" /> string conversion.

@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.IO;
 
 /// <summary>
 ///     A four-character code, the first char in the low byte.

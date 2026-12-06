@@ -10,7 +10,7 @@ using Frosty.Data.Utils;
 
 using Microsoft.Win32.SafeHandles;
 
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.Diagnostics;
 
 /// <summary>
 ///     Reads the memory of another process.

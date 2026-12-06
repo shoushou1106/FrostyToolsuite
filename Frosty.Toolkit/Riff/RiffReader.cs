@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Frosty.Data.IO;
+namespace Frosty.Toolkit.Riff;
 
 /// <summary>
 ///     Reads a RIFF file chunk by chunk.

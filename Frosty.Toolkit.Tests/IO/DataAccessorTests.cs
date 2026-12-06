@@ -1,7 +1,7 @@
 using Frosty.Data.IO;
 using Frosty.Data.Utils;
 
-namespace Frosty.Data.Tests.IO;
+namespace Frosty.Toolkit.Tests.IO;
 
 // ReSharper disable AccessToDisposedClosure
 // Assertion delegates run synchronously before disposing captured accessors.
