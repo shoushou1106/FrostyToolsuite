@@ -37,11 +37,11 @@ A GUI application that is used to select what mods to apply to the game.
 ### [Frosty.Cli](Frosty.Cli/README.md)
 A CLI application that is used to create, update and apply mods.
 
-### Frosty.Sdk
-A library that is used to access data from the game. Contains the source generator used to improve the type sdk which gets dumped from the game's memory.
+### Frosty.Toolkit
+A generic library to read binary data, compatible with other games.
 
-### Frosty.Sdk.Tests
-Unit tests for the sdk.
+### Frosty.Data
+A library to access data from Frostbite game. Contains the source generator to dump the game's memory and improve the Type SDK.
 
 ### Frosty.Modding
 A library that is used to create modified data which the game can read. Formerly `FrostyModSupport`.
