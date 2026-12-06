@@ -1,0 +1,8 @@
+{
+  "mstest": {
+    "parallelism": {
+      "enabled": true,
+      "scope": "method"
+    }
+  }
+}

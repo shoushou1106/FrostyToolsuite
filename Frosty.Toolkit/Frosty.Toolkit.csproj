@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Title>Frosty Toolkit</Title>
+    <Description>A general library to access binary data.</Description>
+  </PropertyGroup>
+
+</Project>
