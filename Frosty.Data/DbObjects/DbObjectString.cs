@@ -1,5 +1,7 @@
 ﻿using Frosty.Data.IO;
 
+using Frosty.Toolkit.IO;
+
 namespace Frosty.Data.DbObjects;
 
 /// <remarks><b>Encoding:</b> UTF-8</remarks>

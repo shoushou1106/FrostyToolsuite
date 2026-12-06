@@ -1,5 +1,7 @@
 ﻿using Frosty.Data.IO;
 
+using Frosty.Toolkit.IO;
+
 namespace Frosty.Data.DbObjects;
 
 public sealed class DbObjectGuid : DbObject

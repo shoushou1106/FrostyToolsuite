@@ -1,4 +1,4 @@
-using Frosty.Data.IO;
+using Frosty.Toolkit.Diagnostics;
 
 namespace Frosty.Data.TypeSdk.Dumping;
 

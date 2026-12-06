@@ -2,6 +2,7 @@ using Frosty.Data.Ebx;
 using Frosty.Data.Interfaces;
 using Frosty.Data.IO.RiffEbx;
 using Frosty.Data.TypeSdk;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO.Ebx;
 

@@ -2,8 +2,8 @@ using System.Diagnostics;
 
 using Frosty.Data.Ebx;
 using Frosty.Data.Interfaces;
-using Frosty.Data.IO;
 using Frosty.Data.IO.Ebx;
+using Frosty.Data.IO;
 using Frosty.Data.Managers.Entries;
 using Frosty.Data.Managers.Infos;
 using Frosty.Data.Managers.Loaders;
@@ -11,6 +11,7 @@ using Frosty.Data.Managers.Patch;
 using Frosty.Data.Resources;
 using Frosty.Data.TypeSdk;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 using Microsoft.Extensions.Logging;
 

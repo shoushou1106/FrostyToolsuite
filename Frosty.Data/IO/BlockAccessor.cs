@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO;
 

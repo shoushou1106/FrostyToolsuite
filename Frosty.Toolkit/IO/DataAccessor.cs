@@ -4,13 +4,11 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-using Frosty.Data.Utils;
-
 namespace Frosty.Toolkit.IO;
 
 /// <summary>
-///     Reads and writes Frostbite data on top of a <see cref="Stream" />: numbers in either <see cref="Endian" />,
-///     strings (UTF-8 unless an encoding is given), 7 bit encoded integers, GUIDs, and SHA-1s.
+///     Reads and writes binary data on top of a <see cref="Stream" />: numbers in either <see cref="Endian" />,
+///     strings (UTF-8 unless an encoding is given), 7 bit encoded integers, and GUIDs.
 /// </summary>
 public class DataAccessor : IDisposable
 {
@@ -445,14 +443,6 @@ public class DataAccessor : IDisposable
         return new Guid(buffer, endian == Endian.Big);
     }
 
-    public Sha1 ReadSha1()
-    {
-        Span<byte> buffer = stackalloc byte[Unsafe.SizeOf<Sha1>()];
-        BaseStream.ReadExactly(buffer);
-
-        return new Sha1(buffer);
-    }
-
     #endregion
 
     #region -- Write --
@@ -704,15 +694,6 @@ public class DataAccessor : IDisposable
         Span<byte> buffer = stackalloc byte[Unsafe.SizeOf<Guid>()];
 
         value.TryWriteBytes(buffer, endian == Endian.Big, out _);
-
-        Write(buffer);
-    }
-
-    public void WriteSha1(Sha1 value)
-    {
-        Span<byte> buffer = stackalloc byte[Unsafe.SizeOf<Sha1>()];
-
-        value.TryWriteBytes(buffer);
 
         Write(buffer);
     }

@@ -1,4 +1,6 @@
 using Frosty.Data.Managers.CatResources;
+using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO;
 

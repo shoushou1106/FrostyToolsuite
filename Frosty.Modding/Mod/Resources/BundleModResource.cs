@@ -1,6 +1,6 @@
 using System.Linq;
 using Frosty.Data.Utils;
-using Frosty.Data.IO;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Modding.Mod.Resources;
 

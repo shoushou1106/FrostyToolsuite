@@ -2,6 +2,8 @@ using System.Diagnostics;
 
 using Frosty.Data.Managers;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
+using Frosty.Toolkit.Riff;
 
 namespace Frosty.Data.IO.RiffEbx;
 

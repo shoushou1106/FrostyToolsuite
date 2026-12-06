@@ -1,8 +1,9 @@
 using System.Buffers.Binary;
 using System.Text;
 
-using Frosty.Data.IO;
 using Frosty.Data.IO.Compression;
+using Frosty.Data.IO;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.Tests.IO;
 

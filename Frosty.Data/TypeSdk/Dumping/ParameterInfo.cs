@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-using Frosty.Data.IO;
+using Frosty.Toolkit.Diagnostics;
 
 namespace Frosty.Data.TypeSdk.Dumping;
 

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 
-using Frosty.Data.IO;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.Utils.Huffman;
 

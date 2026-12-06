@@ -6,8 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
-using Frosty.Data.Utils;
-
 using Microsoft.Win32.SafeHandles;
 
 namespace Frosty.Toolkit.Diagnostics;
@@ -147,14 +145,6 @@ public sealed partial class MemoryReader : IDisposable
         ReadExactly(buffer);
 
         return new Guid(buffer);
-    }
-
-    public Sha1 ReadSha1()
-    {
-        Span<byte> buffer = stackalloc byte[Unsafe.SizeOf<Sha1>()];
-        ReadExactly(buffer);
-
-        return new Sha1(buffer);
     }
 
     /// <summary>
@@ -381,17 +371,13 @@ public sealed partial class MemoryReader : IDisposable
     [StructLayout(LayoutKind.Explicit, Size = 48)]
     private readonly struct MemoryBasicInformation64
     {
-        [FieldOffset(0x0)]
-        internal readonly long BaseAddress;
+        [FieldOffset(0x0)] internal readonly long BaseAddress;
 
-        [FieldOffset(0x18)]
-        internal readonly nuint RegionSize;
+        [FieldOffset(0x18)] internal readonly nuint RegionSize;
 
-        [FieldOffset(0x20)]
-        internal readonly AllocationType State;
+        [FieldOffset(0x20)] internal readonly AllocationType State;
 
-        [FieldOffset(0x24)]
-        internal readonly ProtectionType Protect;
+        [FieldOffset(0x24)] internal readonly ProtectionType Protect;
     }
 
     private static partial class NativeMethods

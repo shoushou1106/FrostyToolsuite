@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../Frosty.Modding/Frosty.Modding.csproj"/>
     <ProjectReference Include="../Frosty.Data/Frosty.Data.csproj" />
+    <ProjectReference Include="../Frosty.Toolkit/Frosty.Toolkit.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,5 @@
-using Frosty.Data.IO;
 using Frosty.Data.Utils.Huffman;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.Tests.Utils.Huffman;
 
@@ -96,7 +96,6 @@ internal sealed class HuffmanTests
                 "Decoded texts do not match given texts to encode!");
         }
     }
-
 
     [Test]
     public void EncodeThenDecode_TextAsKey()

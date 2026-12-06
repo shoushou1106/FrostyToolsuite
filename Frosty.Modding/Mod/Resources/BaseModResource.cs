@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-using Frosty.Modding.Interfaces;
 using Frosty.Data.Utils;
-using Frosty.Data.IO;
+using Frosty.Modding.Interfaces;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Modding.Mod.Resources;
 

@@ -11,6 +11,10 @@
   </PropertyGroup>
   
   <ItemGroup>
+    <ProjectReference Include="../Frosty.Toolkit/Frosty.Toolkit.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="K4os.Compression.LZ4"/>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
     <PackageReference Include="Microsoft.Extensions.Logging"/>

@@ -6,6 +6,7 @@ using Frosty.Data.Interfaces;
 using Frosty.Data.IO.Compression;
 using Frosty.Data.Managers;
 using Frosty.Data.Profiles;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO;
 

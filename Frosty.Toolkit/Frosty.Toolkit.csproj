@@ -5,4 +5,13 @@
     <Description>A general library to access binary data.</Description>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- Required by LibraryImport -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frosty.Toolkit.Tests"/>
+  </ItemGroup>
+
 </Project>

@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
-using Frosty.Data.IO;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.Utils.Huffman;
 

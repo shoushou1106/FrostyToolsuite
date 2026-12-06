@@ -1,1 +1,7 @@
-﻿<Project Sdk="MSTest.Sdk" />
+﻿<Project Sdk="MSTest.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../Frosty.Toolkit/Frosty.Toolkit.csproj"/>
+  </ItemGroup>
+
+</Project>

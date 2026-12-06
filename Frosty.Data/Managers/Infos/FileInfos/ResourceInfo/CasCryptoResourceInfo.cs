@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 
 using Frosty.Data.IO;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.Managers.Infos.FileInfos.ResourceInfo;
 

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../Frosty.Data/Frosty.Data.csproj" />
+    <ProjectReference Include="../Frosty.Toolkit/Frosty.Toolkit.csproj" />
   </ItemGroup>
 </Project>

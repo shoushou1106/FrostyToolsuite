@@ -1,4 +1,5 @@
 using Frosty.Data.IO.Ebx;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO.RiffEbx;
 

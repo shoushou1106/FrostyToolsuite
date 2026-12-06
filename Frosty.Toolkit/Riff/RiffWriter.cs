@@ -1,7 +1,10 @@
+using Frosty.Toolkit.IO;
+
 namespace Frosty.Toolkit.Riff;
 
 /// <summary>
 ///     Writes a RIFF file chunk by chunk, then <see cref="Fixup" /> writes the size into the header.
+///     TODO: Implement full standard RIFF support
 /// </summary>
 public sealed class RiffWriter(DataAccessor accessor)
 {

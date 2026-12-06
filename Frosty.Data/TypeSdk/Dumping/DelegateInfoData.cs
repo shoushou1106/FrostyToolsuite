@@ -3,7 +3,7 @@ using System.Text;
 
 using Frosty.Data.Attributes;
 using Frosty.Data.Interfaces;
-using Frosty.Data.IO;
+using Frosty.Toolkit.Diagnostics;
 
 namespace Frosty.Data.TypeSdk.Dumping;
 

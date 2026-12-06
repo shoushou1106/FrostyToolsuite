@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
-using Frosty.Data.IO;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 // ReSharper disable PreferConcreteValueOverDefault
 

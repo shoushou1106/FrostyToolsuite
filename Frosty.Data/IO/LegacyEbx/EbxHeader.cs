@@ -1,5 +1,6 @@
 using Frosty.Data.IO.Ebx;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 // ReSharper disable MemberCanBePrivate.Global
 // ReSharper disable NotAccessedField.Global

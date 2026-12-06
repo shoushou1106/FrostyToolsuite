@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 
 using Frosty.Data.Attributes;
-using Frosty.Data.IO;
+using Frosty.Toolkit.Diagnostics;
 
 using Microsoft.CodeAnalysis.CSharp;
 

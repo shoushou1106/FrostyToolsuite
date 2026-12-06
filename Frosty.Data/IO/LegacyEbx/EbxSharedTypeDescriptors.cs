@@ -1,6 +1,7 @@
 using Frosty.Data.Managers;
 using Frosty.Data.TypeSdk;
 using Frosty.Data.Utils;
+using Frosty.Toolkit.IO;
 
 namespace Frosty.Data.IO.LegacyEbx;
 
