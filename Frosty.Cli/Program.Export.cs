@@ -1,12 +1,12 @@
 using System.Globalization;
-using Frosty.Sdk.Ebx;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Managers.Entries;
-using Frosty.Sdk.Utils;
+using Frosty.Data.Ebx;
+using Frosty.Data.IO;
+using Frosty.Data.Managers;
+using Frosty.Data.Managers.Entries;
+using Frosty.Data.Utils;
 using Sharprompt;
 using Microsoft.Extensions.Logging;
-using Frosty.Sdk;
+using Frosty.Data;
 
 namespace Frosty.Cli;
 

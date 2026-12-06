@@ -1,4 +1,4 @@
-using Frosty.Sdk.Managers.Entries;
+using Frosty.Data.Managers.Entries;
 
 namespace FrostyEditor.ViewModels;
 

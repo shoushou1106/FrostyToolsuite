@@ -8,10 +8,10 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Frosty.Sdk;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.TypeSdk;
+using Frosty.Data;
+using Frosty.Data.IO;
+using Frosty.Data.Managers;
+using Frosty.Data.TypeSdk;
 using FrostyEditor.Utils;
 using FrostyEditor.Windows;
 

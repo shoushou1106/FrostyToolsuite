@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Frosty.Sdk.Managers.Entries;
+using Frosty.Data.Managers.Entries;
 
 namespace FrostyEditor.Models;
 

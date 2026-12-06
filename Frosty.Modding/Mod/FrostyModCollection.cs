@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Frosty.Sdk.IO;
+using Frosty.Data.IO;
 
 namespace Frosty.Modding.Mod;
 

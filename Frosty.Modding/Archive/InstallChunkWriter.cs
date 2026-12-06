@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using Frosty.Sdk;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Managers.CatResources;
-using Frosty.Sdk.Managers.Infos;
-using Frosty.Sdk.Utils;
+using Frosty.Data;
+using Frosty.Data.IO;
+using Frosty.Data.Managers;
+using Frosty.Data.Managers.CatResources;
+using Frosty.Data.Managers.Infos;
+using Frosty.Data.Utils;
 
 namespace Frosty.Modding.Archive;
 

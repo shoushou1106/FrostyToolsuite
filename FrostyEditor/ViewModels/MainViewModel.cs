@@ -1,7 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Frosty.Sdk;
+using Frosty.Data;
 using FrostyEditor.Models;
 
 namespace FrostyEditor.ViewModels;

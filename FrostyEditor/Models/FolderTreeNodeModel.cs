@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Managers.Entries;
-using Frosty.Sdk.Utils;
+using Frosty.Data.Managers;
+using Frosty.Data.Managers.Entries;
+using Frosty.Data.Utils;
 
 namespace FrostyEditor.Models;
 

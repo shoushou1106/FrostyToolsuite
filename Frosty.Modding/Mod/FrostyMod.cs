@@ -4,10 +4,10 @@ using System.IO;
 
 using Frosty.Modding.Interfaces;
 using Frosty.Modding.Mod.Resources;
-using Frosty.Sdk;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Utils;
+using Frosty.Data;
+using Frosty.Data.IO;
+using Frosty.Data.Managers;
+using Frosty.Data.Utils;
 
 namespace Frosty.Modding.Mod;
 

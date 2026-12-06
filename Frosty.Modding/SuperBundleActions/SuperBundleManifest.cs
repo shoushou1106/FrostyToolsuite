@@ -2,7 +2,7 @@ using System;
 
 using Frosty.Modding.Archive;
 using Frosty.Modding.ModInfos;
-using Frosty.Sdk.Managers.Infos;
+using Frosty.Data.Managers.Infos;
 
 namespace Frosty.Modding;
 

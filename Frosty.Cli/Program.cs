@@ -2,10 +2,10 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Reflection;
 
-using Frosty.Sdk;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Managers.Entries;
-using Frosty.Sdk.TypeSdk;
+using Frosty.Data;
+using Frosty.Data.Managers;
+using Frosty.Data.Managers.Entries;
+using Frosty.Data.TypeSdk;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;

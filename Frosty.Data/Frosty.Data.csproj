@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Title>Frosty Data</Title>
+    <Description>A library to access data from Frostbite games.</Description>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Required by LibraryImport -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="K4os.Compression.LZ4"/>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <PackageReference Include="Microsoft.Extensions.Logging"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="TypeSdk/Meta/**/*.cs"/>
+    <EmbeddedResource Include="TypeSdk/Meta/**/*.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Frosty.Data.Tests"/>
+  </ItemGroup>
+
+</Project>

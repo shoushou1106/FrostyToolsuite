@@ -1,4 +1,4 @@
-using Frosty.Sdk.Utils;
+using Frosty.Data.Utils;
 
 namespace Frosty.Modding.Interfaces;
 

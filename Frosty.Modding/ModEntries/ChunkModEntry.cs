@@ -2,8 +2,8 @@ using System;
 
 using Frosty.Modding.Interfaces;
 using Frosty.Modding.Mod.Resources;
-using Frosty.Sdk.Utils;
-using Frosty.Sdk;
+using Frosty.Data.Utils;
+using Frosty.Data;
 
 namespace Frosty.Modding.ModEntries;
 

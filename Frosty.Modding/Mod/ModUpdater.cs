@@ -7,15 +7,15 @@ using System.Linq;
 using System.Xml;
 
 using Frosty.Modding.Mod.Resources;
-using Frosty.Sdk;
-using Frosty.Sdk.DbObjects;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.IO.Compression;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Managers.Entries;
-using Frosty.Sdk.Managers.Infos;
-using Frosty.Sdk.Profiles;
-using Frosty.Sdk.Utils;
+using Frosty.Data;
+using Frosty.Data.DbObjects;
+using Frosty.Data.IO;
+using Frosty.Data.IO.Compression;
+using Frosty.Data.Managers;
+using Frosty.Data.Managers.Entries;
+using Frosty.Data.Managers.Infos;
+using Frosty.Data.Profiles;
+using Frosty.Data.Utils;
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Modding.Mod;

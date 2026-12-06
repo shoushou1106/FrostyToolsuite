@@ -6,13 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Frosty.Modding\Frosty.Modding.csproj"/>
-    <ProjectReference Include="..\Frosty.Sdk\Frosty.Sdk.csproj"/>
+    <ProjectReference Include="../Frosty.Modding/Frosty.Modding.csproj"/>
+    <ProjectReference Include="../Frosty.Data/Frosty.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Profiles\*.json" CopyToOutputDirectory="PreserveNewest"/>
-    <None Update="Sdk\Strings\*.json" CopyToOutputDirectory="PreserveNewest"/>
+    <None Update="Profiles/*.json" CopyToOutputDirectory="PreserveNewest"/>
+    <None Update="Sdk/Strings/*.json" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 
   <ItemGroup>

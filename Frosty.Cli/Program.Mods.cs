@@ -6,8 +6,8 @@ using System.Text.Json;
 using Frosty.Cli.Project;
 using Frosty.Modding;
 using Frosty.Modding.Mod;
-using Frosty.Sdk;
-using Frosty.Sdk.Managers;
+using Frosty.Data;
+using Frosty.Data.Managers;
 using Microsoft.Extensions.Logging;
 
 namespace Frosty.Cli;

@@ -8,12 +8,12 @@ using System.Security.Cryptography;
 using Frosty.Modding.Interfaces;
 using Frosty.Modding.ModEntries;
 using Frosty.Modding.ModInfos;
-using Frosty.Sdk;
-using Frosty.Sdk.DbObjects;
-using Frosty.Sdk.Exceptions;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.Managers;
-using Frosty.Sdk.Utils;
+using Frosty.Data;
+using Frosty.Data.DbObjects;
+using Frosty.Data.Exceptions;
+using Frosty.Data.IO;
+using Frosty.Data.Managers;
+using Frosty.Data.Utils;
 
 namespace Frosty.Modding;
 
@@ -30,22 +30,22 @@ public static class BinaryBundle
 
         long startPos = inAccessor.Position;
 
-        Sdk.IO.BinaryBundle.Magic magic = (Sdk.IO.BinaryBundle.Magic)(inAccessor.ReadUInt32(endian) ^ Sdk.IO.BinaryBundle.GetSalt());
+        Data.IO.BinaryBundle.Magic magic = (Data.IO.BinaryBundle.Magic)(inAccessor.ReadUInt32(endian) ^ Data.IO.BinaryBundle.GetSalt());
 
         // check what endian its written in
-        if (!Sdk.IO.BinaryBundle.IsValidMagic(magic))
+        if (!Data.IO.BinaryBundle.IsValidMagic(magic))
         {
             endian = Endian.Little;
-            uint value = (uint)magic ^ Sdk.IO.BinaryBundle.GetSalt();
-            magic = (Sdk.IO.BinaryBundle.Magic)(BinaryPrimitives.ReverseEndianness(value) ^ Sdk.IO.BinaryBundle.GetSalt());
+            uint value = (uint)magic ^ Data.IO.BinaryBundle.GetSalt();
+            magic = (Data.IO.BinaryBundle.Magic)(BinaryPrimitives.ReverseEndianness(value) ^ Data.IO.BinaryBundle.GetSalt());
 
-            if (!Sdk.IO.BinaryBundle.IsValidMagic(magic))
+            if (!Data.IO.BinaryBundle.IsValidMagic(magic))
             {
                 throw new InvalidDataException("magic");
             }
         }
 
-        bool containsSha1 = magic == Sdk.IO.BinaryBundle.Magic.Standard;
+        bool containsSha1 = magic == Data.IO.BinaryBundle.Magic.Standard;
 
         uint totalCount = inAccessor.ReadUInt32(endian);
         int ebxCount = inAccessor.ReadInt32(endian);
@@ -56,7 +56,7 @@ public static class BinaryBundle
         uint metaSize = inAccessor.ReadUInt32(endian);
 
         // decrypt the data
-        if (magic == Sdk.IO.BinaryBundle.Magic.Encrypted)
+        if (magic == Data.IO.BinaryBundle.Magic.Encrypted)
         {
             if (!KeyManager.HasKey("BundleEncryptionKey"))
             {
@@ -260,7 +260,7 @@ public static class BinaryBundle
         {
             accessor.WriteUInt32(0xDEADBEEF, Endian.Big);
 
-            accessor.WriteUInt32((uint)magic ^ Sdk.IO.BinaryBundle.GetSalt(), endian);
+            accessor.WriteUInt32((uint)magic ^ Data.IO.BinaryBundle.GetSalt(), endian);
 
             accessor.WriteInt32(sha1.Length, endian);
             accessor.WriteInt32(ebx.Length, endian);

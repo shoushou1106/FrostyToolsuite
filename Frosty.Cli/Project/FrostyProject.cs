@@ -4,11 +4,11 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using Frosty.Modding.Mod;
 using Frosty.Modding.Mod.Resources;
-using Frosty.Sdk;
-using Frosty.Sdk.Ebx;
-using Frosty.Sdk.IO;
-using Frosty.Sdk.IO.Ebx;
-using Frosty.Sdk.Utils;
+using Frosty.Data;
+using Frosty.Data.Ebx;
+using Frosty.Data.IO;
+using Frosty.Data.IO.Ebx;
+using Frosty.Data.Utils;
 
 namespace Frosty.Cli.Project;
 

@@ -4,8 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Frosty.Sdk;
-using Frosty.Sdk.TypeSdk;
+using Frosty.Data;
+using Frosty.Data.TypeSdk;
 
 namespace FrostyEditor.ViewModels;
 

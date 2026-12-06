@@ -1,5 +1,5 @@
 using System.IO;
-using Frosty.Sdk;
+using Frosty.Data;
 
 namespace Frosty.Modding;
 

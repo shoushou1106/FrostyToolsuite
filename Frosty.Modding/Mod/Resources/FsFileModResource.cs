@@ -1,4 +1,4 @@
-using Frosty.Sdk.IO;
+using Frosty.Data.IO;
 
 namespace Frosty.Modding.Mod.Resources;
 

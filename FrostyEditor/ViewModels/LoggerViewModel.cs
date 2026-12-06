@@ -1,6 +1,6 @@
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Frosty.Sdk.Interfaces;
+using Frosty.Data.Interfaces;
 using Pastel;
 
 namespace FrostyEditor.ViewModels;
