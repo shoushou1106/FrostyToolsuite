@@ -4,15 +4,15 @@ namespace Frosty.Toolkit.Riff;
 
 /// <summary>
 ///     Writes a RIFF file chunk by chunk, then <see cref="Fixup" /> writes the size into the header.
-///     TODO: Implement full standard RIFF support
+///     TODO: Implement full standard RIFF support (nested LIST sub chunks and big endian RIFX)
 /// </summary>
 public sealed class RiffWriter(DataAccessor accessor)
 {
-    private long _curPos;
+    private long _startPos = -1;
 
     public void WriteHeader(FourCc fileFourCc)
     {
-        _curPos = accessor.Position;
+        _startPos = accessor.Position;
 
         FourCc riff = "RIFF";
         accessor.WriteUInt32(riff);
@@ -38,8 +38,17 @@ public sealed class RiffWriter(DataAccessor accessor)
 
     public void Fixup()
     {
-        accessor.Position = _curPos + sizeof(uint);
-        accessor.WriteUInt32((uint)(accessor.Length - accessor.Position - 4));
-        accessor.Position = accessor.Length;
+        if (_startPos < 0)
+        {
+            throw new InvalidOperationException("WriteHeader must be called before Fixup.");
+        }
+
+        long endPos = accessor.Position;
+        long sizeOffset = _startPos + sizeof(uint);
+        long contentStart = sizeOffset + sizeof(uint);
+
+        accessor.Position = sizeOffset;
+        accessor.WriteUInt32(checked((uint)(endPos - contentStart)));
+        accessor.Position = endPos;
     }
 }
