@@ -7,7 +7,8 @@ namespace Frosty.Data.Tests.DbObjects;
 /// <summary>
 ///     Tests for the binary <see cref="DbObject" /> format.
 /// </summary>
-internal sealed class DbObjectTests
+[TestClass]
+public sealed class DbObjectTests
 {
     private static byte[] ToBytes(DbObject value)
     {
@@ -26,7 +27,7 @@ internal sealed class DbObjectTests
     /// <summary>
     ///     Verify the byte layout.
     /// </summary>
-    [Test]
+    [TestMethod]
     public void Serialize_WritesFrostbiteLayout()
     {
         DbObjectDict dict = DbObject.CreateDict();
@@ -40,13 +41,13 @@ internal sealed class DbObjectTests
             0x00 // Terminator
         ];
 
-        Assert.That(ToBytes(dict), Is.EqualTo(expected));
+        Assert.AreSequenceEqual(expected, ToBytes(dict));
     }
 
     /// <summary>
     ///     Verify that every value type, nested in dicts and lists, keeps its name and value through a round trip.
     /// </summary>
-    [Test]
+    [TestMethod]
     public void Deserialize_RoundTripsEveryType()
     {
         Guid guid = Guid.NewGuid();
@@ -74,42 +75,36 @@ internal sealed class DbObjectTests
 
         DbObjectDict result = FromBytes(ToBytes(root))!.AsDict();
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.AsBoolean("bool"), Is.True);
-            Assert.That(result.AsString("string"), Is.EqualTo("Größe"));
-            Assert.That(result.AsInt("int"), Is.EqualTo(-2));
-            Assert.That(result.AsLong("long"), Is.EqualTo(long.MinValue));
-            Assert.That(result.AsFloat("float"), Is.EqualTo(1.5f));
-            Assert.That(result.AsDouble("double"), Is.EqualTo(-2.25));
-            Assert.That(result.AsGuid("guid"), Is.EqualTo(guid));
-            Assert.That(result.AsSha1("sha1"), Is.EqualTo(sha1));
-            Assert.That(result.AsBlob("blob"), Is.EqualTo(blob));
-            Assert.That(result.AsDict("inner").AsULong("x"), Is.EqualTo(ulong.MaxValue));
-            Assert.That(result.AsList("list"), Has.Count.EqualTo(2));
-            Assert.That(result.AsList("list")[0].AsUInt(), Is.EqualTo(7u));
-            Assert.That(result.AsList("list")[1].IsDict(), Is.True);
-        }
+        Assert.IsTrue(result.AsBoolean("bool"));
+        Assert.AreEqual("Größe", result.AsString("string"));
+        Assert.AreEqual(-2, result.AsInt("int"));
+        Assert.AreEqual(long.MinValue, result.AsLong("long"));
+        Assert.AreEqual(1.5f, result.AsFloat("float"));
+        Assert.AreEqual(-2.25, result.AsDouble("double"));
+        Assert.AreEqual(guid, result.AsGuid("guid"));
+        Assert.AreEqual(sha1, result.AsSha1("sha1"));
+        Assert.AreSequenceEqual(blob, result.AsBlob("blob"));
+        Assert.AreEqual(ulong.MaxValue, result.AsDict("inner").AsULong("x"));
+        Assert.HasCount(2, result.AsList("list"));
+        Assert.AreEqual(7u, result.AsList("list")[0].AsUInt());
+        Assert.IsTrue(result.AsList("list")[1].IsDict());
     }
 
-    [Test]
+    [TestMethod]
     public void Dict_KeysIgnoreCase()
     {
         DbObjectDict dict = DbObject.CreateDict();
         dict.Set("superBundles", DbObject.CreateList("superBundles"));
 
-        Assert.That(dict.AsList("superbundles", null), Is.Not.Null);
+        Assert.IsNotNull(dict.AsList("superbundles", null));
     }
 
-    [Test]
+    [TestMethod]
     public void Set_RejectsValueNamedDifferently()
     {
         DbObjectDict dict = DbObject.CreateDict();
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(() => dict.Set("meta", DbObject.CreateDict()), Throws.ArgumentException);
-            Assert.That(() => dict.Set("meta", DbObject.CreateList("other")), Throws.ArgumentException);
-        }
+        Assert.ThrowsExactly<ArgumentException>(() => dict.Set("meta", DbObject.CreateDict()));
+        Assert.ThrowsExactly<ArgumentException>(() => dict.Set("meta", DbObject.CreateList("other")));
     }
 }

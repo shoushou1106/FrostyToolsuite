@@ -6,35 +6,33 @@ using Frosty.Data.TypeSdk;
 
 namespace Frosty.Data.Tests.TypeSdk;
 
-internal sealed class TypeSdkTests
+[TestClass]
+public sealed class TypeSdkTests
 {
-    [Test]
+    [TestMethod]
     public void MemberInfoExtensions_ReadDirectAndArrayAttributes()
     {
         Type elementType = typeof(SampleArrayElement);
         Type arrayType = typeof(ObservableCollection<SampleArrayElement>);
         Type unattributedArrayType = typeof(ObservableCollection<SampleBase>);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(elementType.GetName(), Is.EqualTo("SampleElement"));
-            Assert.That(elementType.GetGuid(), Is.EqualTo(Guid.Parse("11111111-2222-3333-4444-555555555555")));
-            Assert.That(elementType.GetNameHash(), Is.EqualTo(0x11223344u));
-            Assert.That(elementType.GetSignature(), Is.EqualTo(0xAABBCCDDu));
+        Assert.AreEqual("SampleElement", elementType.GetName());
+        Assert.AreEqual(Guid.Parse("11111111-2222-3333-4444-555555555555"), elementType.GetGuid());
+        Assert.AreEqual(0x11223344u, elementType.GetNameHash());
+        Assert.AreEqual(0xAABBCCDDu, elementType.GetSignature());
 
-            Assert.That(arrayType.GetName(), Is.EqualTo("SampleElement-Array"));
-            Assert.That(arrayType.GetGuid(), Is.EqualTo(Guid.Parse("66666666-7777-8888-9999-AAAAAAAAAAAA")));
-            Assert.That(arrayType.GetNameHash(), Is.EqualTo(0x55667788u));
-            Assert.That(arrayType.GetSignature(), Is.EqualTo(0x12345678u));
+        Assert.AreEqual("SampleElement-Array", arrayType.GetName());
+        Assert.AreEqual(Guid.Parse("66666666-7777-8888-9999-AAAAAAAAAAAA"), arrayType.GetGuid());
+        Assert.AreEqual(0x55667788u, arrayType.GetNameHash());
+        Assert.AreEqual(0x12345678u, arrayType.GetSignature());
 
-            Assert.That(unattributedArrayType.GetName(), Is.EqualTo("SampleBase-Array"));
-            Assert.That(unattributedArrayType.GetGuid(), Is.EqualTo(Guid.Empty));
-            Assert.That(unattributedArrayType.GetNameHash(), Is.EqualTo(uint.MaxValue));
-            Assert.That(unattributedArrayType.GetSignature(), Is.EqualTo(uint.MaxValue));
-        }
+        Assert.AreEqual("SampleBase-Array", unattributedArrayType.GetName());
+        Assert.AreEqual(Guid.Empty, unattributedArrayType.GetGuid());
+        Assert.AreEqual(uint.MaxValue, unattributedArrayType.GetNameHash());
+        Assert.AreEqual(uint.MaxValue, unattributedArrayType.GetSignature());
     }
 
-    [Test]
+    [TestMethod]
     public void SdkTypeAndTypeInfoAsset_BehaveCorrectly()
     {
         SdkType baseType = new(typeof(SampleBase));
@@ -54,40 +52,34 @@ internal sealed class TypeSdkTests
         TypeLibrary.AddTypeInfoAsset(registeredGuid, rawAsset);
         IFrostbiteType? resolved = TypeLibrary.GetType(registeredGuid);
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(derivedType.IsSubclassOf(baseType), Is.True);
-            Assert.That(baseType.IsSubclassOf(baseType), Is.False);
-            Assert.That(derivedType.IsSubclassOf(directAsset), Is.False);
-            Assert.That(baseType.Flags,
-                Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Class, TypeFlags.CategoryEnum.Class)));
-            Assert.That(metaType.Flags,
-                Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)));
-            Assert.That(arrayType.Flags, Is.EqualTo(new TypeFlags(TypeFlags.TypeEnum.Array)));
+        Assert.IsTrue(derivedType.IsSubclassOf(baseType));
+        Assert.IsFalse(baseType.IsSubclassOf(baseType));
+        Assert.IsFalse(derivedType.IsSubclassOf(directAsset));
+        Assert.AreEqual(new TypeFlags(TypeFlags.TypeEnum.Class, TypeFlags.CategoryEnum.Class), baseType.Flags);
+        Assert.AreEqual(new TypeFlags(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct), metaType.Flags);
+        Assert.AreEqual(new TypeFlags(TypeFlags.TypeEnum.Array), arrayType.Flags);
 
-            Assert.That(directAsset.Name, Is.EqualTo("TypeSdkTests_DirectTypeInfoAsset"));
-            Assert.That(directAsset.NameHash, Is.EqualTo(0xEAD1CE2Bu));
-            Assert.That(directAsset.Signature, Is.EqualTo(uint.MaxValue));
-            Assert.That(directAsset.Type, Is.Null);
+        Assert.AreEqual("TypeSdkTests_DirectTypeInfoAsset", directAsset.Name);
+        Assert.AreEqual(0xEAD1CE2Bu, directAsset.NameHash);
+        Assert.AreEqual(uint.MaxValue, directAsset.Signature);
+        Assert.IsNull(directAsset.Type);
 
-            Assert.That(resolved, Is.TypeOf<TypeInfoAsset>());
-            TypeInfoAsset asset = (TypeInfoAsset)resolved!;
-            Assert.That(asset.Name, Is.EqualTo(rawAsset.TypeName));
-            Assert.That(asset.NameHash, Is.EqualTo(rawAsset.TypeNameHash));
-            Assert.That(asset.Guid, Is.EqualTo(registeredGuid));
-            Assert.That(asset.Flags, Is.Default);
-            Assert.That(asset.IsSubclassOf(baseType), Is.False);
-            Assert.That(asset.IsSubclassOf(asset), Is.False);
-            Assert.That(asset.Type, Is.Null);
+        TypeInfoAsset asset = Assert.IsExactInstanceOfType<TypeInfoAsset>(resolved);
+        Assert.AreEqual(rawAsset.TypeName, asset.Name);
+        Assert.AreEqual(rawAsset.TypeNameHash, asset.NameHash);
+        Assert.AreEqual(registeredGuid, asset.Guid);
+        Assert.AreEqual(default, asset.Flags);
+        Assert.IsFalse(asset.IsSubclassOf(baseType));
+        Assert.IsFalse(asset.IsSubclassOf(asset));
+        Assert.IsNull(asset.Type);
 
-            Assert.That(TypeLibrary.GetType(registeredName), Is.SameAs(asset));
-            Assert.That(TypeLibrary.GetType(registeredHash), Is.SameAs(asset));
+        Assert.AreSame(asset, TypeLibrary.GetType(registeredName));
+        Assert.AreSame(asset, TypeLibrary.GetType(registeredHash));
 
-            Assert.That(TypeLibrary.IsSameOrSubclassOf(asset, registeredName), Is.True);
-            Assert.That(TypeLibrary.IsSameOrSubclassOf(registeredName, registeredName), Is.True);
-            Assert.That(TypeLibrary.IsSameOrSubclassOf(asset, "TypeSdkTests_MissingType"), Is.False);
-            Assert.That(TypeLibrary.IsSameOrSubclassOf("TypeSdkTests_MissingType", registeredName), Is.False);
-        }
+        Assert.IsTrue(TypeLibrary.IsSameOrSubclassOf(asset, registeredName));
+        Assert.IsTrue(TypeLibrary.IsSameOrSubclassOf(registeredName, registeredName));
+        Assert.IsFalse(TypeLibrary.IsSameOrSubclassOf(asset, "TypeSdkTests_MissingType"));
+        Assert.IsFalse(TypeLibrary.IsSameOrSubclassOf("TypeSdkTests_MissingType", registeredName));
     }
 
     [EbxTypeMeta(TypeFlags.TypeEnum.Struct, TypeFlags.CategoryEnum.Struct)]

@@ -10,17 +10,19 @@ using Microsoft.CodeAnalysis.Emit;
 
 namespace Frosty.Data.Tests.TypeSdk;
 
-internal sealed class SdkSourceGeneratorTests
+[TestClass]
+public sealed class SdkSourceGeneratorTests(TestContext testContext)
 {
     // TODO: Add automated test cases using real dumped Frostbite game type slices.
-
     private const string DefaultSampleSource = "TODO";
 
-    [Test]
-    [Explicit("Manual debug SdkSourceGenerator and write generated .g.cs files")]
+    [TestMethod]
+    [Ignore("Manual debug SdkSourceGenerator and write generated .g.cs files")] // Comment this line to run test
     public void DumpGeneratedSources()
     {
-        string? dumpPath = Environment.GetEnvironmentVariable("FROSTY_DEBUG_DUMPED_TYPES");
+        // ReSharper disable once CommentTypo
+        string? dumpPath = testContext.Properties["DumpedTypesPath"] as string // --test-parameter or .runsettings file
+                           ?? Environment.GetEnvironmentVariable("FROSTY_DEBUG_DUMPED_TYPES"); // Env var
         string source = !string.IsNullOrEmpty(dumpPath)
             ? File.ReadAllText(dumpPath, Encoding.UTF8)
             : DefaultSampleSource;
@@ -32,7 +34,7 @@ internal sealed class SdkSourceGeneratorTests
             out Compilation outputCompilation,
             out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-        string outDir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "GeneratedSdkDebug");
+        string outDir = Path.Combine(testContext.TestRunDirectory ?? AppContext.BaseDirectory, "GeneratedSdkDebug");
         if (Directory.Exists(outDir))
         {
             Directory.Delete(outDir, true);
@@ -53,32 +55,29 @@ internal sealed class SdkSourceGeneratorTests
                 Directory.CreateDirectory(directory);
             }
 
-            File.WriteAllText(path, tree.GetText().ToString(), Encoding.UTF8);
+            File.WriteAllText(path, tree.GetText(testContext.CancellationToken).ToString(), Encoding.UTF8);
             writtenFileCount++;
         }
 
-        TestContext.Out.WriteLine(
+        testContext.WriteLine(
             string.Create(CultureInfo.InvariantCulture,
                 $"Wrote {writtenFileCount} generated .g.cs files to: {outDir}"));
 
         foreach (Diagnostic diagnostic in generatorDiagnostics)
         {
-            TestContext.Out.WriteLine(
+            testContext.WriteLine(
                 CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
         }
 
         foreach (Diagnostic diagnostic in result.Diagnostics.Where(diagnostic =>
                      diagnostic.Severity >= DiagnosticSeverity.Warning))
         {
-            TestContext.Out.WriteLine(
+            testContext.WriteLine(
                 CSharpDiagnosticFormatter.Instance.Format(diagnostic, CultureInfo.InvariantCulture));
         }
 
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(generatorDiagnostics, Is.Empty);
-            Assert.That(result.Success, Is.True);
-            Assert.That(writtenFileCount, Is.GreaterThan(0));
-        }
+        Assert.IsEmpty(generatorDiagnostics);
+        Assert.IsTrue(result.Success);
+        Assert.IsGreaterThan(0, writtenFileCount);
     }
 }

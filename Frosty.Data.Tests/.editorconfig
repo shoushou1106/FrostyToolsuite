@@ -1,0 +1,6 @@
+[*.cs]
+# MSTest requires public test classes for reliable test discovery.
+dotnet_diagnostic.CA1515.severity = none
+
+# Unit test methods conventionally use underscores (Method_Scenario_Expected).
+dotnet_diagnostic.CA1707.severity = none

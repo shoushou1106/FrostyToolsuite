@@ -10,7 +10,8 @@ namespace Frosty.Data.Tests.IO;
 /// <remarks>
 ///     Frostbite version is 0.0.0 because no profile is loaded. Apply version 1 header key.
 /// </remarks>
-internal sealed class DeobfuscatorTests
+[TestClass]
+public sealed class DeobfuscatorTests
 {
     private const int HeaderSize = 0x22C;
 
@@ -21,21 +22,23 @@ internal sealed class DeobfuscatorTests
     ///     Verify that a file without an obfuscation header is returned as is,
     ///     even when it is shorter than the header or the trailer.
     /// </summary>
-    [TestCase(0)]
-    [TestCase(10)]
-    [TestCase(HeaderSize + 100)]
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(10)]
+    [DataRow(HeaderSize + 100)]
     public void Deobfuscate_ReturnsPlainFile(int length)
     {
         byte[] file = CreateBody(length);
 
-        Assert.That(Deobfuscate(file), Is.EqualTo(file));
+        Assert.AreSequenceEqual(file, Deobfuscate(file));
     }
 
     /// <summary>
     ///     Verify that version 1 header is removed.
     /// </summary>
-    [TestCase((byte)0x01)]
-    [TestCase((byte)0x03)]
+    [TestMethod]
+    [DataRow((byte)0x01)]
+    [DataRow((byte)0x03)]
     public void Deobfuscate_RemovesHeader(byte version)
     {
         byte[] header = CreateHeader(version);
@@ -50,7 +53,7 @@ internal sealed class DeobfuscatorTests
             }
         }
 
-        Assert.That(Deobfuscate([.. header, .. obfuscated]), Is.EqualTo(body));
+        Assert.AreSequenceEqual(body, Deobfuscate([.. header, .. obfuscated]));
     }
 
     /// <summary>
@@ -60,7 +63,7 @@ internal sealed class DeobfuscatorTests
     ///     The file is encoded as the inverse of Frosty v1's <c>MEADeobfuscator</c>,
     ///     which takes the initial key from the obfuscated trailer.
     /// </remarks>
-    [Test]
+    [TestMethod]
     public void Deobfuscate_RemovesTrailerObfuscation()
     {
         byte[] body = CreateBody(600);
@@ -75,33 +78,34 @@ internal sealed class DeobfuscatorTests
             key = (byte)((initialValue ^ obfuscated[i]) - i);
         }
 
-        Assert.That(Deobfuscate([.. obfuscated, .. trailer]), Is.EqualTo(body));
+        Assert.AreSequenceEqual(body, Deobfuscate([.. obfuscated, .. trailer]));
     }
 
     /// <summary>
     ///     Verify that a file with MEA trailer but without obfuscation (magic 0 in the trailer)
     ///     returned without trailer and header, like v1 <c>MEADeobfuscator</c>.
     /// </summary>
-    [Test]
+    [TestMethod]
     public void Deobfuscate_RemovesTrailerFromPlainFile()
     {
         byte[] body = CreateBody(600);
         byte[] trailer = CreateMeaTrailer(0, 0x5A, 0, out _);
 
-        Assert.That(Deobfuscate([.. CreateHeader(0x03), .. body, .. trailer]), Is.EqualTo(body));
+        Assert.AreSequenceEqual(body, Deobfuscate([.. CreateHeader(0x03), .. body, .. trailer]));
     }
 
     /// <summary>
     ///     Verify that a file with MEA trailer but does not have obfuscation header,
     ///     or the data is shorter than the header, throws NotImplemented
     /// </summary>
-    [TestCase(10)]
-    [TestCase(HeaderSize + 100)]
+    [TestMethod]
+    [DataRow(10)]
+    [DataRow(HeaderSize + 100)]
     public void Deobfuscate_ThrowsOnTrailerWithoutHeader(int length)
     {
         byte[] trailer = CreateMeaTrailer(4, 0x5A, 0, out _);
 
-        Assert.That(() => Deobfuscate([.. CreateBody(length), .. trailer]), Throws.TypeOf<NotImplementedException>());
+        Assert.ThrowsExactly<NotImplementedException>(() => Deobfuscate([.. CreateBody(length), .. trailer]));
     }
 
     /// <summary>
