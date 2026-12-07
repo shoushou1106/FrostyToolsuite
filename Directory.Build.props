@@ -29,8 +29,7 @@
 
   <!-- Global Test Config -->
   <PropertyGroup>
-    <TestingPlatformCommandLineArguments>
-      $(TestingPlatformCommandLineArguments) --config-file $(MSBuildThisFileDirectory)testconfig.json
-    </TestingPlatformCommandLineArguments>
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --config-file $(MSBuildThisFileDirectory)testconfig.json</TestingPlatformCommandLineArguments>
   </PropertyGroup>
+
 </Project>
