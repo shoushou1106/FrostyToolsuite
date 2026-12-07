@@ -28,13 +28,23 @@ jobs:
         run: dotnet build --no-restore
       - name: Test
         run: >
-          dotnet test --no-build --report-gh
+          dotnet test --no-build 
+          --coverage
+          --coverage-output-format xml
+          --report-gh
       - name: Upload Build 
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.runs-on }}
+          name: build-${{ matrix.runs-on }}
           path: |
             **/bin/Debug/
             **/bin/Release/
             !**/bin/**/*.pdb
+          if-no-files-found: warn
+      - name: Upload Code Coverage
+        if: ${{ matrix.runs-on == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-coverage
+          path: ./TestResults/**/*.xml
           if-no-files-found: warn

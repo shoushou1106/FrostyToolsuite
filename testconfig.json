@@ -1,7 +1,4 @@
 {
-  "commandLineOptions": {
-    "coverage": true
-  },
   "mstest": {
     "parallelism": {
       "enabled": true,
